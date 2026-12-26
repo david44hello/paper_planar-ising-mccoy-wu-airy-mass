@@ -1,0 +1,174 @@
+version: v0.4
+project:
+  name: >-
+    Unconditional Airy Robin-Slice Variational Bounds and Free-Fermion Ising Strip
+    Transfer-Matrix Diagonalization for McCoy and Wu's Airy Law
+  description: >-
+    Two standalone, unconditional theorems proved in Lean 4 (v4.37.1) from version 1 of the paper
+    "McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar
+    Ising Scaling Limit", with zero custom axioms and zero input structures in the compared
+    statements.
+    (airy_first_zero_and_mccoy_wu_rescaling) 1D Robin-slice Airy variational lower bounds (for real
+    C^1 functions rather than H^1) and McCoy-Wu rescaling from the proof of Lemma 2.7(i) (the
+    Fock-space operator inequality <u_1, (H_0 - u V_bulk) u_1> >= mu + (lambda_1 - o_u(1)) u^(2/3)
+    of Lemma 2.7(i) and parts (ii)-(iii) are omitted): constructs Ai(x) by its power series,
+    proves summability and Ai''(x) = x Ai(x) on R, proves 3/2 <= z_1 <= 39/10 (z_1 < 4),
+    Ai(-z_1) = 0, global positivity Ai(x) > 0 for all x > -z_1, and strict decay Ai'(x) < 0 for
+    all x > 0, proves the Dirichlet Airy Rayleigh-Ritz lower bound
+    z_1 int_0^L phi^2 <= int_0^L ((phi')^2 + y phi^2) for all L > 0 and real C^1 functions phi on
+    [0, L] with phi(0) = phi(L) = 0, proves the McCoy-Wu rescaling identity
+    z_1 / (kappa a_u^2) = lambda_1 u^(2/3) for u > 0 with a_u = (2 M_0 kappa u)^(-1/3), and proves
+    the 1D Robin-slice Airy lower bounds with boundary term alpha phi(L)^2: Case 1 for alpha >= 4
+    and 0 < L <= alpha^2/2 with no loss, and Case 2 for alpha >= 4 and all L > 0 with z_1 replaced
+    by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions with phi(0) = 0.
+    (free_fermion_reflection_and_robin_spectrum) The spectrum, momenta, and eigenbasis of finite-N
+    Lemma 2.2(i)-(ii) (omitting the explicit sine formula w_m(j) = c_m sin(k_m j + theta_0(k_m)),
+    the operators b_m, b_m^dagger, H_0 = R sum gamma_m b_m^dagger b_m, and continuum limit
+    Lemma 2.2(iii)) plus commutator [L_N, sgn_x] and dyadic momentum-shell operator-norm bound
+    (str:Sshell) from Lemma 2.5(ii)-(iii): proves for beta > beta_c the exact Robin boundary
+    parameters 0 < rho_N < rho_0 = exp(-2 beta) coth beta < 1 and c C - 1 = cosh(2(beta - beta*)),
+    strict positive definiteness of robinLaplacian N r0 rN for r0 > 0 and rN >= 0, exact printed
+    mode spacing k_{m+1} - k_m >= pi/(3 W R) and complete orthonormal eigenbasis {w_m} of
+    robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2) and with L^infty and
+    first-difference bounds for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, for every
+    N >= 1 and beta > beta_c a complete orthonormal even-parity eigenbasis {psi_S} (|S| even) of
+    the concrete 2^N x 2^N (+,+) strip transfer matrix stripTransfer0 N beta with eigenvalues
+    Lambda_0 exp(-sum gamma_m) where the two-particle energy gamma_0 + gamma_1 is strictly larger
+    than 4(beta - beta*), commutator [L_N, sgn_x] as a difference of two rank-one matrices for
+    1 <= x <= N, and the bound (str:Sshell) with constant 270 for 1 <= x <= N, W >= 1, R > 0 and
+    every orthonormal eigenbasis {w_m} of robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2),
+    momenta k_m in (0, pi), spacing >= pi/(3 W R), |w_m(j)| <= 2/sqrt(W R), and
+    |w_m(j) - w_m(j-1)| <= 2 k_m/sqrt(W R) (the third part of the same theorem proves these
+    hypotheses for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1).
+    The formalization of the paper is partial. Theorems 1.1, 2.1 and 5.3 remain unproved
+    for the Ising model. The library maps all 18 numbered results. Eleven declarations
+    use no input structure from Defs/Core.lean and seven take such parameters. Both groups
+    include deductions from intermediate steps of our proof. For example, Lemma 4.1
+    assumes four scalar estimates and Lemma 5.1 assumes plaquette flatness in BoxCocycle.
+    Theorem 1.1 assumes finite spectral measures with nonnegative energies almost everywhere
+    for positive field, scaling convergence, our shifted-heat identification and the
+    cluster and spectral hypotheses detailed in WHAT_TO_READ.md.
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [math-ph, math.PR]
+  msc2020: [82B20, 82B26, 33C10, 05A16]
+sources:
+- title: "McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit"
+  authors: [Dave Goel]
+  id: "version-1"
+  type: paper
+  location: "https://github.com/david44hello/paper_planar-ising-mccoy-wu-airy-mass"
+  relationship: formalizes
+  note: >-
+    Version 1.00. Statement numbers follow version 1.
+prover:
+  name: Lean
+  version: v4.37.1
+dependencies:
+- name: mathlib
+  version: v4.37.1
+artifacts:
+  lean_root: .
+  lean_toolchain: lean-toolchain
+  lakefile: lakefile.toml
+  lake_manifest: lake-manifest.json
+  challenge_module: RegistryChallenge
+  solution_module: RegistrySolution
+  comparator_config: comparator.json
+  readme: README.md
+  reading_guide: WHAT_TO_READ.md
+  claim_map: CLAIM_MAP.tsv
+  axiom_probe: PrintAxioms.lean
+summary:
+  title: >-
+    Unconditional Airy Robin-Slice Variational Bounds and Free-Fermion Ising Strip
+    Transfer-Matrix Diagonalization for McCoy and Wu's Airy Law
+  abstract: >-
+    Machine-checked Lean 4 proofs of two unconditional theorems from version 1 of the source
+    paper with zero custom axioms and zero input structures: (1) 1D Robin-slice Airy variational
+    lower bounds (for real C^1 functions) and McCoy-Wu rescaling from the proof of Lemma 2.7(i)
+    (Airy ODE, bounds 3/2 <= z_1 <= 39/10, global positivity Ai(x) > 0 on (-z_1, infty), strict
+    decay Ai'(x) < 0 on (0, infty), Dirichlet Airy Rayleigh-Ritz bound on all [0, L], McCoy-Wu
+    rescaling for u > 0 with a_u = (2 M_0 kappa u)^(-1/3), and Robin-slice Airy lower bounds with
+    boundary term alpha phi(L)^2: Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, and
+    Case 2 for alpha >= 4 and all L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for
+    phi(0) = 0); and (2) the spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii)
+    (Robin parameters for beta > beta_c, strict positive definiteness of robinLaplacian N r0 rN
+    for r0 > 0 and rN >= 0, exact printed mode spacing >= pi/(3 W R) and complete orthonormal
+    eigenbasis {w_m} of robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2)
+    and with L^infty and first-difference bounds for beta = beta_c + 1/R, W >= 1, R >= 6,
+    |N - 2 W R| <= 1, and for every N >= 1 and beta > beta_c a complete orthonormal even-parity
+    eigenbasis {psi_S} (|S| even) of the concrete 2^N x 2^N (+,+) strip transfer matrix
+    stripTransfer0 N beta with eigenvalues Lambda_0 exp(-sum gamma_m) and
+    gamma_0 + gamma_1 > 4(beta - beta*)), plus commutator [L_N, sgn_x] and the bound (str:Sshell)
+    with constant 270 for 1 <= x <= N, W >= 1, R > 0 and every orthonormal eigenbasis {w_m} of
+    robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2), momenta k_m in (0, pi), spacing
+    >= pi/(3 W R), and the eigenvector bounds proved in the third part of the same theorem.
+    These two results give parts of the proof. Theorems 1.1, 2.1 and 5.3 remain unproved
+    in Lean for the Ising model.
+status:
+  scope: >-
+    Partial formalization. Only the two statements in RegistryChallenge.lean are compared.
+    They take no input structures and use no custom axioms. Their hypotheses are explicit,
+    including the spacing and eigenvector bounds for the momentum-shell estimate.
+    In the wider library seven declarations take parameters from Defs/Core.lean.
+    Theorem 2.1 assumes ims_spectral_reduction for mGap, with no identification of mGap
+    with the separately treated physical mass at each integer strip width.
+    Proposition 3.1 assumes pin_general for an abstract function of five real variables
+    without wall geometry. Proposition 4.2 assumes tube_transfer and the strip reduction.
+    Theorem 5.3 and Remark 5.4 assume drc_inputs and fk_inputs, including product bounds
+    with the target exponential factor. The box estimates concern abstract functions.
+    The Ising events and annulus conclusions are absent. Proposition 6.2 assumes the
+    two-term fam1_subcase_bound. Theorem 1.1 is about an abstract mass function m.
+    It takes these structures, the cited upper bound m_upper and spectral and cluster data.
+    Monotonicity of the heat covariance uses finite measures with nonnegative energies
+    almost everywhere for u > 0. The grid deduction assumes gapLimit (scaling convergence
+    and our shifted-heat identification) and gapGrid (our finite-scale cluster bound).
+    The mass deduction from exponential decay uses gapDense, including totality, covariance
+    limits, heat domination and spectral cuts. The witness in Defs/Witness.lean establishes
+    joint consistency only. CLAIM_MAP.tsv and WHAT_TO_READ.md describe the 18 numbered
+    declarations and the witness.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
+fidelity:
+  divergences: >-
+    In airy_first_zero_and_mccoy_wu_rescaling, only the 1D Airy ODE/positivity, Dirichlet Picone,
+    McCoy-Wu rescaling (as the numeric identity for u > 0), and 1D Robin-slice Airy lower bounds
+    (Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, and Case 2 for alpha >= 4 and all
+    L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions rather than
+    H^1 with phi(0) = 0) from the proof of Lemma 2.7(i) are proved; the Fock-space operator
+    inequality <u_1, (H_0 - u V_bulk) u_1> >= mu + (lambda_1 - o_u(1)) u^(2/3) of Lemma 2.7(i)
+    and parts (ii)-(iii) are omitted. In free_fermion_reflection_and_robin_spectrum, only the
+    spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii) are proved (omitting the sine
+    formula w_m(j) = c_m sin(k_m j + theta_0(k_m)), the operators b_m, b_m^dagger,
+    H_0 = R sum gamma_m b_m^dagger b_m, and continuum limit (iii)); from Lemma 2.5(ii)-(iii),
+    only [L_N, sgn_x] and the bound (str:Sshell) with constant 270 are exported, where (str:Sshell)
+    takes six hypotheses on k and w (proved in the third part of the same theorem for
+    beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, though not joined into a single
+    statement). In the broader library, the 7 conditional declarations are statements about
+    arbitrary functions satisfying assumed fields in Defs/Core.lean rather than constructing the
+    infinite-volume strip transfer-matrix IMS reduction, dual DRC/FK measures, or continuum scaling
+    limit for the Ising model.
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
+alignment:
+  namespace: IsingAiryLowerBound.Registry
+  statements:
+  - source: "1D Robin-slice Airy variational lower bounds (Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, Case 2 for alpha >= 4 and all L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions with phi(0) = 0 and boundary term alpha phi(L)^2) and McCoy-Wu rescaling (for u > 0 with a_u = (2 M_0 kappa u)^(-1/3)) from the proof of Lemma 2.7(i), Section 2."
+    lean: IsingAiryLowerBound.Registry.airy_first_zero_and_mccoy_wu_rescaling
+    module: RegistryChallenge
+    status: proved
+  - source: "The spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii) (Robin parameters for beta > beta_c, strict positive definiteness of robinLaplacian N r0 rN for r0 > 0 and rN >= 0, exact printed spacing >= pi/(3 W R) and complete orthonormal eigenbasis {w_m} of robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2) for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, and for every N >= 1 and beta > beta_c a complete orthonormal even-parity eigenbasis {psi_S} of stripTransfer0 N beta with eigenvalues Lambda_0 exp(-sum gamma_m) and gamma_0 + gamma_1 > 4(beta - beta*)) plus [L_N, sgn_x] and the bound (str:Sshell) with constant 270 (for 1 <= x <= N, W >= 1, R > 0 and any orthonormal eigenbasis of robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2), momenta k_m in (0, pi), spacing >= pi/(3 W R), and the eigenvector bounds proved in the third part of the theorem) from Lemma 2.5(ii)-(iii), Section 2."
+    lean: IsingAiryLowerBound.Registry.free_fermion_reflection_and_robin_spectrum
+    module: RegistryChallenge
+    status: proved
