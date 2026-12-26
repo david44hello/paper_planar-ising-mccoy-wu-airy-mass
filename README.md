@@ -10,6 +10,14 @@
 
 In 1978 McCoy and Wu predicted that turning on a weak magnetic field u > 0 in the ordered phase of the planar Ising scaling limit (β = βc + 1/R, h = u R^(-15/8), R → ∞) confines pairs of domain walls by a linear string tension 2 M₀ u, breaking the zero-field two-wall cut at μ = 2κ = 8 into a tower of stable meson states whose masses follow the zeros -zₙ of the Airy function: mₙ(u) = μ + λₙ u^(2/3) + o(u^(2/3)) as u ↓ 0, where λₙ = zₙ (2 M₀)^(2/3) κ^(-1/3) and M₀ = (8√2)^(1/8). The matching upper bounds mₙ(u) ≤ μ + (λₙ + o(1)) u^(2/3) were proved in a companion paper (doi:10.5281/zenodo.25630120). Here we prove the matching lower bound for the lightest particle mass, m(u) ≥ μ + (λ₁ - o(1)) u^(2/3) as u ↓ 0, establishing the exact leading McCoy–Wu Airy asymptotic m(u) = μ + λ₁ u^(2/3) + o(u^(2/3)). The proof avoids any perturbative expansion around u = 0 in infinite volume by combining four nonperturbative ingredients uniform in the lattice scale R: (1) an exact free-fermion and Bogoliubov–Wick analysis of the narrow-strip transfer matrix giving the sharp Airy lower bound on strips of width up to W_max = u^(-5/4) ≫ u^(-1/3); (2) an exact wall-pinning estimate bounding the cost of inserting plus boundary conditions around a 2D_W-padded tile tube; (3) an exterior-square (Λ²) zigzag-tube transfer-matrix bound with exact tensor-product spectral gaps, an entrywise FKG denominator lower bound, and a multi-leg Edwards–Sokal/Newman seam estimate; and (4) a two-family tile-animal decomposition at a three-scale hierarchy L₀ = u^(-9/8) ≪ T₀ = u^(-7/6) ≪ W_max = u^(-5/4) whose large-animal family is eliminated by a global GHS small-pocket area bound together with Z₂-cocycle gauge decoupling and uniform single-wall dual random-current decay.
 
+## Lean 4
+
+**Partial Lean 4 formalization.** Theorems 1.1, 2.1 and 5.3 remain unproved in Lean for the Ising model. The deductions for abstract functions assume steps of our own proof, including the strip reduction, the dual decay estimate with its exponential factor and the identification of the scaling limit with a shifted heat form.
+
+Lean 4 and nanoda 0.4.32 checked the proofs. The lake comparator check covers two statements with their hypotheses. One gives the one-dimensional Airy variational bounds and McCoy–Wu rescaling. The other gives the finite-strip free-fermion spectrum, a reflection identity and a momentum-shell bound. See [the proofs and assumptions](lean/README.md).
+
+Lean 4 source: https://github.com/david44hello/paper_planar-ising-mccoy-wu-airy-mass/tree/main/lean
+
 ## Contents
 
 - `paper/planar_ising_mccoy_wu_airy_mass.pdf`: the paper (v1, 42 pages).

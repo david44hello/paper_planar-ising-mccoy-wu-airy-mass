@@ -40,20 +40,14 @@ project:
     momenta k_m in (0, pi), spacing >= pi/(3 W R), |w_m(j)| <= 2/sqrt(W R), and
     |w_m(j) - w_m(j-1)| <= 2 k_m/sqrt(W R) (the third part of the same theorem proves these
     hypotheses for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1).
-    The broader library in IsingAiryLowerBound/Paper/Statements.lean has one declaration for each
-    of the 18 numbered results of version 1: 11 unconditional declarations proving finite-dimensional,
-    analytic, finite-volume Ising, infinite-volume LatticeGibbs, and combinatorial results or proof
-    steps, and 7 conditional declarations (including Theorem 1.1) about arbitrary functions (mGap,
-    pDRC, pFK, pinRatioSq, covTube, sigma1, m, covR; no field is proved for the Ising model)
-    satisfying assumed fields in IsingAiryLowerBound/Defs/Core.lean, including core own-paper steps
-    of Sections 2-6 (ims_spectral_reduction, drc_inputs/fk_inputs, an assumed inequality
-    pin_general with the right-hand side of the bound of Proposition 3.1 for an arbitrary function
-    pinRatioSq of five real numbers where the walls, their disjointness and their distances do not
-    appear in Lean, tube_transfer, fam1_subcase_bound, gapGrid, gapDense), the cited upper bound
-    m_upper for m(u), and the scaling limit gapLimit, while deducing covCont_anti from the assumed
-    rho_nonneg, covCont_grid_decomp from the assumed gapLimit and gapGrid, and
-    massGap_ge_of_exp_decay from the assumed gapDense with the vendored spectral-gap modules (only
-    covCont_0_nonneg needs no assumed field).
+    The formalization of the paper is partial. Theorems 1.1, 2.1 and 5.3 remain unproved
+    for the Ising model. The library maps all 18 numbered results. Eleven declarations
+    use no input structure from Defs/Core.lean and seven take such parameters. Both groups
+    include deductions from intermediate steps of our proof. For example, Lemma 4.1
+    assumes four scalar estimates and Lemma 5.1 assumes plaquette flatness in BoxCocycle.
+    Theorem 1.1 assumes finite spectral measures with nonnegative energies almost everywhere
+    for positive field, scaling convergence, our shifted-heat identification and the
+    cluster and spectral hypotheses detailed in WHAT_TO_READ.md.
   authors: [Dave Goel]
   license: Apache-2.0
   responsible_maintainers: [Dave Goel]
@@ -112,27 +106,30 @@ summary:
     with constant 270 for 1 <= x <= N, W >= 1, R > 0 and every orthonormal eigenbasis {w_m} of
     robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2), momenta k_m in (0, pi), spacing
     >= pi/(3 W R), and the eigenvector bounds proved in the third part of the same theorem.
+    These two results give parts of the proof. Theorems 1.1, 2.1 and 5.3 remain unproved
+    in Lean for the Ising model.
 status:
   scope: >-
-    The two compared statements in RegistryChallenge.lean use no custom axioms and no input
-    structures; every hypothesis is stated explicitly in the Lean type. In the broader library
-    (IsingAiryLowerBound/Paper/Statements.lean), 11 declarations are unconditional and 7
-    (Theorem 1.1, Theorem 2.1, Proposition 3.1, Proposition 4.2, Theorem 5.3, Remark 5.4,
-    Proposition 6.2) are statements about arbitrary functions (mGap, pDRC, pFK, pinRatioSq, covTube,
-    sigma1, m, covR; no field is proved for the Ising model) satisfying assumed fields in
-    Defs/Core.lean, including core own-paper steps of Sections 2-6 (ims_spectral_reduction,
-    drc_inputs/fk_inputs, an assumed inequality pin_general with the right-hand side of the bound
-    of Proposition 3.1 for an arbitrary function pinRatioSq of five real numbers where the walls,
-    their disjointness and their distances do not appear in Lean, tube_transfer,
-    fam1_subcase_bound, gapGrid, gapDense), the cited upper bound m_upper for m(u), and the
-    scaling limit gapLimit, while deducing covCont_anti from the assumed rho_nonneg,
-    covCont_grid_decomp from the assumed gapLimit and gapGrid, and massGap_ge_of_exp_decay from
-    the assumed gapDense with the vendored infinite-volume LatticeGibbs and Osterwalder-Schrader
-    spectral-gap modules in External/FoundationA/ and External/Spectral/ (only covCont_0_nonneg
-    needs no assumed field); all six input structures are proved mutually consistent in
-    Defs/Witness.lean. Those 7 conditional declarations remain in the library and are excluded from
-    the compared registry interface. CLAIM_MAP.tsv maps all 18 declarations and the consistency
-    witness; WHAT_TO_READ.md documents the module layout and structures.
+    Partial formalization. Only the two statements in RegistryChallenge.lean are compared.
+    They take no input structures and use no custom axioms. Their hypotheses are explicit,
+    including the spacing and eigenvector bounds for the momentum-shell estimate.
+    In the wider library seven declarations take parameters from Defs/Core.lean.
+    Theorem 2.1 assumes ims_spectral_reduction for mGap, with no identification of mGap
+    with the separately treated physical mass at each integer strip width.
+    Proposition 3.1 assumes pin_general for an abstract function of five real variables
+    without wall geometry. Proposition 4.2 assumes tube_transfer and the strip reduction.
+    Theorem 5.3 and Remark 5.4 assume drc_inputs and fk_inputs, including product bounds
+    with the target exponential factor. The box estimates concern abstract functions.
+    The Ising events and annulus conclusions are absent. Proposition 6.2 assumes the
+    two-term fam1_subcase_bound. Theorem 1.1 is about an abstract mass function m.
+    It takes these structures, the cited upper bound m_upper and spectral and cluster data.
+    Monotonicity of the heat covariance uses finite measures with nonnegative energies
+    almost everywhere for u > 0. The grid deduction assumes gapLimit (scaling convergence
+    and our shifted-heat identification) and gapGrid (our finite-scale cluster bound).
+    The mass deduction from exponential decay uses gapDense, including totality, covariance
+    limits, heat domination and spectral cuts. The witness in Defs/Witness.lean establishes
+    joint consistency only. CLAIM_MAP.tsv and WHAT_TO_READ.md describe the 18 numbered
+    declarations and the witness.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
