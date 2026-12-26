@@ -15,7 +15,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # Exterior-Square ($\Lambda^2$) Identity, Weighted Schur Test, and 1D Sweep Matrix (Proposition 4.2)
 
-Proves the self-contained algebraic and matrix-analytic core of Paper 261-P Proposition 4.2:
+Proves the self-contained algebraic and matrix-analytic core of the paper's Proposition 4.2:
 1. Exact second exterior power determinant identity (`tub:wedge`):
    `⟨a, c⟩ ⟨b, d⟩ - ⟨a, d⟩ ⟨b, c⟩ = (1/2) ∑_{i, j} (a_i b_j - a_j b_i)(c_i d_j - c_j d_i)`,
    and its norm identity `‖a ∧ b‖² = (1/2) ∑_{i, j} (a_i b_j - a_j b_i)²`.

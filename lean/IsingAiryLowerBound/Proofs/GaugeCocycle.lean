@@ -13,7 +13,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # $\mathbb{Z}_2$-Cocycle Gauge Invariance on Simply Connected Boxes (Lemma 5.1)
 
-Proves the exact finite-graph cohomology and gauge-invariance core of Paper 261-P Lemma 5.1(ii):
+Proves the exact finite-graph cohomology and gauge-invariance core of the paper's Lemma 5.1(ii):
 - On any rectangular dual grid `Fin (M + 1) × Fin (N + 1)`, every `ℤ₂`-valued 1-cocycle
   `(εH, εV)` (taking values in `{±1}`) whose product around every unit plaquette equals `1`
   is **exact**: there exists a gauge function `τ : Fin (M + 1) × Fin (N + 1) → ℝ` taking values

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 # Robin Laplacian Positivity and Absence of Boundary Zero Modes (Lemma 2.2(ii))
 
-Proves the concrete spectral identities and strict positivity of Paper 261-P Lemma 2.2(ii):
+Proves the concrete spectral identities and strict positivity of the paper's Lemma 2.2(ii):
 - Exact simplification `ρ_0 = (C + 1)(c - 1) = exp(-2 β) * coth β` for `c = cosh(2 β^*)`,
   `C = cosh(2 β)`, `sinh(2 β) * sinh(2 β^*) = 1`.
 - For every `β > β_c`, `0 < ρ_N < ρ_0 < 1`, hence `r_N > r_0 > 0`.

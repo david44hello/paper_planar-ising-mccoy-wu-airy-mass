@@ -13,7 +13,7 @@ public import Mathlib.Tactic.NoncommRing
 /-!
 # Exact Reflection Decomposition and Rank-2 Commutators (Lemma 2.5(ii))
 
-Proves the self-contained finite-dimensional linear algebra of Paper 261-P Lemma 2.5(ii):
+Proves the self-contained finite-dimensional linear algebra of the paper's Lemma 2.5(ii):
 - Symmetry of `C_x = A_x⁻¹`, skew-symmetry of `K_x = -C_x B_x = B_x C_x`,
 - `C_x^2 = I + K_xᵀ K_x` and `A_x + B_x K_x = C_x`,
 - Exact reflection decomposition `C_x = (I - K_x) S̃_x = S̃_x (I + K_x)` and

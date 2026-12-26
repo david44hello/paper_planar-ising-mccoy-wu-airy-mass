@@ -1,62 +1,59 @@
 version: v0.4
 project:
   name: >-
-    Unconditional Airy, Free-Fermion Robin-Spectrum, Polar-Factor, Finite-Volume Ising Gauge,
-    and Lattice-Animal Theorems for the Planar Ising Mass Gap
+    Unconditional Airy Robin-Slice Variational Bounds and Free-Fermion Ising Strip
+    Transfer-Matrix Diagonalization for McCoy and Wu's Airy Law
   description: >-
-    Three standalone, unconditional theorems proved in Lean 4 (v4.37.1) collecting self-contained
-    steps from version 1 of the paper "Sharp Airy asymptotics for the lightest particle mass in the
-    ordered planar Ising scaling limit", with zero custom axioms and zero input structures in the
-    compared statements.
-    (airy_first_zero_and_mccoy_wu_rescaling) Constructs the real Airy function Ai(x) by its power
-    series, proves summability and Ai''(x) = x Ai(x) on R, establishes existence and the bounds
-    3/2 <= z_1 <= 39/10 (z_1 < 4) for the first negative zero -z_1 with Ai(-z) > 0 on [0, z_1),
-    proves the Dirichlet Airy Rayleigh-Ritz lower bound z_1 int_0^L phi^2 <= int_0^L ((phi')^2 + y phi^2)
-    for real C^1 functions phi on [0, L] with phi(0) = phi(L) = 0 and 0 < L <= z_1, proves the exact
-    McCoy-Wu rescaling identity z_1 / (kappa a_u^2) = lambda_1 u^(2/3) for u > 0 with
-    a_u = (2 M_0 kappa u)^(-1/3), proves the Case 1 improper
-    exponential-tail integral identity on (L, infty) and strict inequality < alpha b^2 for alpha >= 4,
-    L <= alpha^2 / 2, b != 0, and proves the Case 2 1D integral IMS localization identity for real C^1
-    functions with eta_1^2 + eta_2^2 = 1 on [a, b] (steps from the proof of Lemma 2.7(i)).
-    (free_fermion_reflection_and_robin_spectrum) Proves for beta > beta_c the Kaufman/Onsager Robin
-    boundary parameter bounds 0 < rho_N < rho_0 = exp(-2 beta) coth beta < 1 and
-    c C - 1 = cosh(2(beta - beta*)), for r0 > 0 and rN >= 0 strict positive definiteness of the
-    discrete Robin Laplacian, for N >= 3, 0 < rho_N < rho_0 < 1, 1/(1 - rho_0) + 1/(1 - rho_N) <= N,
-    W R >= 4, and |N - 2 W R| <= 1 existence of N + 1 quantized momenta k_m in (0, pi) solving
-    Phi(k_m) = m pi (where Phi(k) = k N + theta_{rho_0}(k) + theta_{rho_N}(k)) with spacing
-    k_{m+1} - k_m >= pi/(2N) (weaker than the paper's pi/(3 W R); that
-    the paper's parameters satisfy the size condition for large R is not proved) and exact unit-norm
-    eigenvectors of robinLaplacian N (1 - rho_0) (1 - rho_N) obeying |v_j| <= 2 / sqrt(W R) and
-    |v_j - v_{j-1}| <= 2 k_m / sqrt(W R), for gamma >= 0, a > 0, 0 < k < pi strict positivity
-    a < gamma when cosh gamma = cosh a + 2 sin^2(k/2), the algebraic reflection decomposition (with
-    K = -C B: K^T = -K, C = (1 - K) Stilde = Stilde (1 + K), Stilde K = -K Stilde = -B - B C B, and
-    C^2 = 1 + K^T K) for real symmetric anticommuting matrices A, B with C = A^(-1), A + B = Stilde,
-    Stilde^2 = 1 (that the paper's Majorana matrices A_x, B_x satisfy these hypotheses is not proved),
-    for 1 <= x <= N the commutator [L_N, sgn_x] as an exact difference of two rank-one matrices (the
-    rank itself is not stated), for 0 <= j_1, j_2 <= N the sum over x = 1..N of
-    sgn_x(j_1) sgn_x(j_2) - 1 equals -2 |j_2 - j_1|, summability and bounds 10 (2^j)^(1/8) and (for
-    x >= 1) 20 x^(1/8) for two scalar dyadic sums from the proof of Lemma 2.5(iii), and for any real B = P * Q
-    with P symmetric positive definite, Q orthogonal (Q^T Q = 1), and <x, B x> > 0 for all x != 0
-    that Q + 1 is invertible and ||(V U^(-1)) z||_2 < ||z||_2 for all z != 0 where
-    U = (1/sqrt 2)(Q + 1) and V = (1/sqrt 2)(Q - 1) (the positivity of the paper's B and the link from
-    Q to its Bogoliubov matrices are not proved) (parts of Lemmas 2.2(ii), 2.5(i), and 2.5(ii), and
-    steps from the proofs of Lemmas 2.2(ii), 2.5(iii), 2.6(iii), and 4.1(ii)).
-    (klarner_animals_and_box_gauge) Proves that for every +-1-valued 1-cocycle (epsH, epsV) on
-    Fin (M + 1) x Fin (N + 1) whose product around each plaquette is 1, a +-1-valued gauge function tau
-    exists eliminating frustration on every horizontal and vertical edge, preserving the DRC equality
-    condition on both horizontal and vertical edges, leaving the zero-field finite-volume Ising
-    partition function invariant, and transforming every spin correlation by prod_{p in A} tau_p on
-    a box with free boundary and no outside spins; and proves a spanning-tree bound <= 64^M on the
-    number of 8-connected rooted lattice animals of size M >= 1 in Z^2 (the paper's C_0^M, cf. Klarner)
-    (the gauge step in the proof of Lemma 5.1(ii), and the animal count used in the proof of
-    Proposition 6.2).
-    The broader library in IsingAiryLowerBound/Paper/Statements.lean has one declaration for each of
-    the 18 numbered results of version 1: 11 unconditional declarations proving parts or steps from
-    the printed results and their proofs, and 7 conditional declarations deducing printed bounds (or,
-    for Proposition 3.1, Theorem 5.3, and Remark 5.4, the tile-animal or box-to-box part) for
-    arbitrary functions satisfying assumed inequalities in Defs/Core.lean (proved mutually consistent
-    in Defs/Witness.lean by a trivial model); the 7 conditional declarations are kept in the library
-    and excluded from the compared registry interface.
+    Two standalone, unconditional theorems proved in Lean 4 (v4.37.1) from version 1 of the paper
+    "McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar
+    Ising Scaling Limit", with zero custom axioms and zero input structures in the compared
+    statements.
+    (airy_first_zero_and_mccoy_wu_rescaling) 1D Robin-slice Airy variational lower bounds (for real
+    C^1 functions rather than H^1) and McCoy-Wu rescaling from the proof of Lemma 2.7(i) (the
+    Fock-space operator inequality <u_1, (H_0 - u V_bulk) u_1> >= mu + (lambda_1 - o_u(1)) u^(2/3)
+    of Lemma 2.7(i) and parts (ii)-(iii) are omitted): constructs Ai(x) by its power series,
+    proves summability and Ai''(x) = x Ai(x) on R, proves 3/2 <= z_1 <= 39/10 (z_1 < 4),
+    Ai(-z_1) = 0, global positivity Ai(x) > 0 for all x > -z_1, and strict decay Ai'(x) < 0 for
+    all x > 0, proves the Dirichlet Airy Rayleigh-Ritz lower bound
+    z_1 int_0^L phi^2 <= int_0^L ((phi')^2 + y phi^2) for all L > 0 and real C^1 functions phi on
+    [0, L] with phi(0) = phi(L) = 0, proves the McCoy-Wu rescaling identity
+    z_1 / (kappa a_u^2) = lambda_1 u^(2/3) for u > 0 with a_u = (2 M_0 kappa u)^(-1/3), and proves
+    the 1D Robin-slice Airy lower bounds with boundary term alpha phi(L)^2: Case 1 for alpha >= 4
+    and 0 < L <= alpha^2/2 with no loss, and Case 2 for alpha >= 4 and all L > 0 with z_1 replaced
+    by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions with phi(0) = 0.
+    (free_fermion_reflection_and_robin_spectrum) The spectrum, momenta, and eigenbasis of finite-N
+    Lemma 2.2(i)-(ii) (omitting the explicit sine formula w_m(j) = c_m sin(k_m j + theta_0(k_m)),
+    the operators b_m, b_m^dagger, H_0 = R sum gamma_m b_m^dagger b_m, and continuum limit
+    Lemma 2.2(iii)) plus commutator [L_N, sgn_x] and dyadic momentum-shell operator-norm bound
+    (str:Sshell) from Lemma 2.5(ii)-(iii): proves for beta > beta_c the exact Robin boundary
+    parameters 0 < rho_N < rho_0 = exp(-2 beta) coth beta < 1 and c C - 1 = cosh(2(beta - beta*)),
+    strict positive definiteness of robinLaplacian N r0 rN for r0 > 0 and rN >= 0, exact printed
+    mode spacing k_{m+1} - k_m >= pi/(3 W R) and complete orthonormal eigenbasis {w_m} of
+    robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2) and with L^infty and
+    first-difference bounds for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, for every
+    N >= 1 and beta > beta_c a complete orthonormal even-parity eigenbasis {psi_S} (|S| even) of
+    the concrete 2^N x 2^N (+,+) strip transfer matrix stripTransfer0 N beta with eigenvalues
+    Lambda_0 exp(-sum gamma_m) where the two-particle energy gamma_0 + gamma_1 is strictly larger
+    than 4(beta - beta*), commutator [L_N, sgn_x] as a difference of two rank-one matrices for
+    1 <= x <= N, and the bound (str:Sshell) with constant 270 for 1 <= x <= N, W >= 1, R > 0 and
+    every orthonormal eigenbasis {w_m} of robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2),
+    momenta k_m in (0, pi), spacing >= pi/(3 W R), |w_m(j)| <= 2/sqrt(W R), and
+    |w_m(j) - w_m(j-1)| <= 2 k_m/sqrt(W R) (the third part of the same theorem proves these
+    hypotheses for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1).
+    The broader library in IsingAiryLowerBound/Paper/Statements.lean has one declaration for each
+    of the 18 numbered results of version 1: 11 unconditional declarations proving finite-dimensional,
+    analytic, finite-volume Ising, infinite-volume LatticeGibbs, and combinatorial results or proof
+    steps, and 7 conditional declarations (including Theorem 1.1) about arbitrary functions (mGap,
+    pDRC, pFK, pinRatioSq, covTube, sigma1, m, covR; no field is proved for the Ising model)
+    satisfying assumed fields in IsingAiryLowerBound/Defs/Core.lean, including core own-paper steps
+    of Sections 2-6 (ims_spectral_reduction, drc_inputs/fk_inputs, an assumed inequality
+    pin_general with the right-hand side of the bound of Proposition 3.1 for an arbitrary function
+    pinRatioSq of five real numbers where the walls, their disjointness and their distances do not
+    appear in Lean, tube_transfer, fam1_subcase_bound, gapGrid, gapDense), the cited upper bound
+    m_upper for m(u), and the scaling limit gapLimit, while deducing covCont_anti from the assumed
+    rho_nonneg, covCont_grid_decomp from the assumed gapLimit and gapGrid, and
+    massGap_ge_of_exp_decay from the assumed gapDense with the vendored spectral-gap modules (only
+    covCont_0_nonneg needs no assumed field).
   authors: [Dave Goel]
   license: Apache-2.0
   responsible_maintainers: [Dave Goel]
@@ -64,11 +61,11 @@ classification:
   arxiv: [math-ph, math.PR]
   msc2020: [82B20, 82B26, 33C10, 05A16]
 sources:
-- title: "Sharp Airy asymptotics for the lightest particle mass in the ordered planar Ising scaling limit"
+- title: "McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit"
   authors: [Dave Goel]
   id: "version-1"
   type: paper
-  location: "https://github.com/david44hello/paper_ising-airy-lower-bound"
+  location: "https://github.com/david44hello/paper_planar-ising-mccoy-wu-airy-mass"
   relationship: formalizes
   note: >-
     Version 1.00. Statement numbers follow version 1.
@@ -92,102 +89,89 @@ artifacts:
   axiom_probe: PrintAxioms.lean
 summary:
   title: >-
-    Unconditional Airy, Free-Fermion Robin-Spectrum, Polar-Factor, Finite-Volume Ising Gauge,
-    and Lattice-Animal Theorems for the Planar Ising Mass Gap
+    Unconditional Airy Robin-Slice Variational Bounds and Free-Fermion Ising Strip
+    Transfer-Matrix Diagonalization for McCoy and Wu's Airy Law
   abstract: >-
-    Machine-checked Lean 4 proofs of three unconditional theorems collecting self-contained analytic,
-    spectral, linear-algebraic, finite-volume Ising, and combinatorial steps from version 1 of the
-    source paper: (1) power-series Airy ODE, bounds 3/2 <= z_1 <= 39/10 (z_1 < 4) on the first
-    negative zero -z_1, Dirichlet Airy Rayleigh-Ritz bound for C^1 functions on [0, L] (0 < L <= z_1),
-    McCoy-Wu rescaling, Case 1 exponential-tail integral, and Case 2 1D integral IMS identity for C^1
-    functions; (2) Robin boundary parameters (beta > beta_c), discrete Robin Laplacian positivity
-    (r0 > 0, rN >= 0), Robin eigenmode quantization with spacing >= pi/(2N) and exact unit-norm
-    eigenvectors under N >= 3 and 1/(1-rho_0)+1/(1-rho_N) <= N, strict gap a < gamma (gamma >= 0,
-    a > 0, 0 < k < pi), algebraic reflection decomposition for symmetric anticommuting matrices, the
-    commutator [L_N, sgn_x] as a difference of two rank-one matrices, two-wall reflection sum, two
-    scalar dyadic sums (constants 10 and 20), and invertibility of Q + 1 with ||(V U^(-1)) z|| < ||z||
-    for all z != 0 (where U = (1/sqrt 2)(Q + 1), V = (1/sqrt 2)(Q - 1)) for real B = P * Q with P
-    symmetric positive definite, Q^T Q = 1, and <x, B x> > 0 for all x != 0; and (3) existence of a box gauge
-    eliminating frustration on flat +-1 edge cocycles, preserving horizontal and vertical DRC equality
-    and free-boundary finite-volume Ising partition function, and multiplying each spin correlation by
-    prod_{p in A} tau_p, plus a spanning-tree bound <= 64^M on 8-connected rooted lattice animals (the
-    paper's C_0^M, cf. Klarner). No custom axiom and no input structure is used in the three compared
-    statements, though the statements assume that A and B are symmetric and anticommute, A is
-    invertible, A + B = Stilde, Stilde^2 = 1; for the polar factor, that B = P * Q with P symmetric
-    positive definite, Q orthogonal, and <x, B x> > 0; the dispersion relation for cosh gamma;
-    0 < rho_N < rho_0 < 1, W R >= 4, |N - 2 W R| <= 1, and the size condition
-    1/(1 - rho_0) + 1/(1 - rho_N) <= N; and plaquette flatness. The paper chooses N with
-    |N - 2 W R| <= 1 and proves the others for its own objects, the size condition for W >= 1 and
-    large R; W R >= 4 is not written in the paper but holds for W >= 1 and R >= 4. The broader library
-    also has one declaration for each of the 18 numbered results, with 7
-    conditional on assumed-inequality structures for arbitrary functions in Defs/Core.lean.
+    Machine-checked Lean 4 proofs of two unconditional theorems from version 1 of the source
+    paper with zero custom axioms and zero input structures: (1) 1D Robin-slice Airy variational
+    lower bounds (for real C^1 functions) and McCoy-Wu rescaling from the proof of Lemma 2.7(i)
+    (Airy ODE, bounds 3/2 <= z_1 <= 39/10, global positivity Ai(x) > 0 on (-z_1, infty), strict
+    decay Ai'(x) < 0 on (0, infty), Dirichlet Airy Rayleigh-Ritz bound on all [0, L], McCoy-Wu
+    rescaling for u > 0 with a_u = (2 M_0 kappa u)^(-1/3), and Robin-slice Airy lower bounds with
+    boundary term alpha phi(L)^2: Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, and
+    Case 2 for alpha >= 4 and all L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for
+    phi(0) = 0); and (2) the spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii)
+    (Robin parameters for beta > beta_c, strict positive definiteness of robinLaplacian N r0 rN
+    for r0 > 0 and rN >= 0, exact printed mode spacing >= pi/(3 W R) and complete orthonormal
+    eigenbasis {w_m} of robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2)
+    and with L^infty and first-difference bounds for beta = beta_c + 1/R, W >= 1, R >= 6,
+    |N - 2 W R| <= 1, and for every N >= 1 and beta > beta_c a complete orthonormal even-parity
+    eigenbasis {psi_S} (|S| even) of the concrete 2^N x 2^N (+,+) strip transfer matrix
+    stripTransfer0 N beta with eigenvalues Lambda_0 exp(-sum gamma_m) and
+    gamma_0 + gamma_1 > 4(beta - beta*)), plus commutator [L_N, sgn_x] and the bound (str:Sshell)
+    with constant 270 for 1 <= x <= N, W >= 1, R > 0 and every orthonormal eigenbasis {w_m} of
+    robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2), momenta k_m in (0, pi), spacing
+    >= pi/(3 W R), and the eigenvector bounds proved in the third part of the same theorem.
 status:
   scope: >-
-    The three compared statements in RegistryChallenge.lean use no custom axioms and no input
+    The two compared statements in RegistryChallenge.lean use no custom axioms and no input
     structures; every hypothesis is stated explicitly in the Lean type. In the broader library
-    (IsingAiryLowerBound/Paper/Statements.lean), 11 declarations prove self-contained parts or steps
-    from the printed results and their proofs unconditionally, and 7 (Theorem 1.1, Theorem 2.1,
-    Proposition 3.1, Proposition 4.2, Theorem 5.3, Remark 5.4, Proposition 6.2) deduce printed bounds
-    (for Proposition 3.1 the general bound is itself assumed and only the tile-animal specialization
-    is deduced; for Theorem 5.3 and Remark 5.4 only the box-to-box bound is deduced, not the annulus
-    bound) for arbitrary functions satisfying assumed inequalities bundled in six structures in
-    Defs/Core.lean (assuming the narrow-strip spectral gap bound, general wall-pinning bound,
-    strip-to-tube transfer, dual-box probability inputs, Family-1 exponential-sum bound,
-    lattice-to-continuum cluster-expansion bound, the upper bound for m(u) cited from PartN, monotone
-    decay of the covariance covCont_anti, nonnegativity of covCont u 0 (covCont_0_nonneg), and the
-    step from exponential decay to the mass gap massGap_ge_of_exp_decay which the paper proves itself; proved mutually consistent in
-    Defs/Witness.lean by a trivial model with pDRC = pFK = 0, sigma1 = 0, pinRatioSq = 1, and
-    m(u) = mu + lambda_1 u^(2/3)). Those 7 conditional declarations remain in the library and are
-    excluded from the compared registry interface. CLAIM_MAP.tsv has one row for each of the 18
-    declarations and for the consistency witness; WHAT_TO_READ.md describes the modules and the six
-    structures.
+    (IsingAiryLowerBound/Paper/Statements.lean), 11 declarations are unconditional and 7
+    (Theorem 1.1, Theorem 2.1, Proposition 3.1, Proposition 4.2, Theorem 5.3, Remark 5.4,
+    Proposition 6.2) are statements about arbitrary functions (mGap, pDRC, pFK, pinRatioSq, covTube,
+    sigma1, m, covR; no field is proved for the Ising model) satisfying assumed fields in
+    Defs/Core.lean, including core own-paper steps of Sections 2-6 (ims_spectral_reduction,
+    drc_inputs/fk_inputs, an assumed inequality pin_general with the right-hand side of the bound
+    of Proposition 3.1 for an arbitrary function pinRatioSq of five real numbers where the walls,
+    their disjointness and their distances do not appear in Lean, tube_transfer,
+    fam1_subcase_bound, gapGrid, gapDense), the cited upper bound m_upper for m(u), and the
+    scaling limit gapLimit, while deducing covCont_anti from the assumed rho_nonneg,
+    covCont_grid_decomp from the assumed gapLimit and gapGrid, and massGap_ge_of_exp_decay from
+    the assumed gapDense with the vendored infinite-volume LatticeGibbs and Osterwalder-Schrader
+    spectral-gap modules in External/FoundationA/ and External/Spectral/ (only covCont_0_nonneg
+    needs no assumed field); all six input structures are proved mutually consistent in
+    Defs/Witness.lean. Those 7 conditional declarations remain in the library and are excluded from
+    the compared registry interface. CLAIM_MAP.tsv maps all 18 declarations and the consistency
+    witness; WHAT_TO_READ.md documents the module layout and structures.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
 automation:
   methods:
   - method: agent
-    models: [Gemini, Claude]
-    tool_setup: "Written with the help of AI."
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
 fidelity:
   divergences: >-
-    None of the three compared statements is a full numbered theorem of the paper; each formalizes
-    self-contained parts or proof steps. In Theorem 1, the paper uses the Airy inequality on the half
-    line (0, infty) and on [0, alpha^2 / 2] with alpha^2 / 2 >= 8 > z_1; neither is stated in Lean
-    (only [0, L] for 0 < L <= z_1 is proved, for C^1 functions rather than H^1), so Case 1 and Case 2
-    of Lemma 2.7(i) are not closed in Lean, and parts (ii)-(iii) are omitted. In Theorem 2, the
-    eigenmode spacing pi/(2N) is weaker than the paper's pi/(3 W R), the size condition
-    1/(1-rho_0)+1/(1-rho_N) <= N and dispersion relation cosh gamma = cosh a + 2 sin^2(k/2) are
-    hypotheses rather than derived, the explicit sine formula, orthogonality, completeness, and that
-    the k_m are all the roots are omitted, the
-    algebraic reflection decomposition takes arbitrary real symmetric anticommuting matrices A, B with
-    C = A^(-1), A + B = Stilde, Stilde^2 = 1 rather than proving these properties for the paper's
-    Majorana matrices A_x, B_x, the two dyadic sums are scalar sums rather than the operator bounds
-    (str:Cshell) and (str:BClow), positivity of the paper's B and the link from Q to its Bogoliubov matrices are not proved,
-    and Fock-space diagonalization (Lemma 2.2(i)) and the continuum limit (iii) are omitted. In
-    Theorem 3, plaquette flatness is a hypothesis rather than derived from the box avoiding x and y,
-    Lemma 5.1(i) and the ratio-mixing bound (dua:decouple) are omitted, the gauge step is proved for
-    a box with free boundary and no outside spins, omega*_DRC is not defined, and 8-connectedness is
-    phrased via Mathlib's Relation.ReflTransGen. In the broader library, the 7 conditional
-    declarations quantify over arbitrary functions satisfying assumed inequalities in Defs/Core.lean
-    rather than defining the infinite-volume strip transfer matrix, dual DRC/FK measures, or continuum
-    Ising limit.
+    In airy_first_zero_and_mccoy_wu_rescaling, only the 1D Airy ODE/positivity, Dirichlet Picone,
+    McCoy-Wu rescaling (as the numeric identity for u > 0), and 1D Robin-slice Airy lower bounds
+    (Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, and Case 2 for alpha >= 4 and all
+    L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions rather than
+    H^1 with phi(0) = 0) from the proof of Lemma 2.7(i) are proved; the Fock-space operator
+    inequality <u_1, (H_0 - u V_bulk) u_1> >= mu + (lambda_1 - o_u(1)) u^(2/3) of Lemma 2.7(i)
+    and parts (ii)-(iii) are omitted. In free_fermion_reflection_and_robin_spectrum, only the
+    spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii) are proved (omitting the sine
+    formula w_m(j) = c_m sin(k_m j + theta_0(k_m)), the operators b_m, b_m^dagger,
+    H_0 = R sum gamma_m b_m^dagger b_m, and continuum limit (iii)); from Lemma 2.5(ii)-(iii),
+    only [L_N, sgn_x] and the bound (str:Sshell) with constant 270 are exported, where (str:Sshell)
+    takes six hypotheses on k and w (proved in the third part of the same theorem for
+    beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, though not joined into a single
+    statement). In the broader library, the 7 conditional declarations are statements about
+    arbitrary functions satisfying assumed fields in Defs/Core.lean rather than constructing the
+    infinite-volume strip transfer-matrix IMS reduction, dual DRC/FK measures, or continuum scaling
+    limit for the Ising model.
 review:
   status: agent-reviewed
   reviewers: [Claude]
-  notes: "Claude compared each Lean statement with the paper. Lean's kernel, nanoda, and lake comparator checked the proofs."
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
 alignment:
   namespace: IsingAiryLowerBound.Registry
   statements:
-  - source: "Steps from the proof of Lemma 2.7(i), Section 2 (Airy ODE, first negative zero -z_1 with z_1 in [3/2, 39/10] and z_1 < 4, Dirichlet Airy Rayleigh-Ritz bound for C^1 functions on [0, L] for 0 < L <= z_1, McCoy-Wu rescaling, Case 1 improper exponential-tail integral, Case 2 1D integral IMS identity for C^1 functions)."
+  - source: "1D Robin-slice Airy variational lower bounds (Case 1 for alpha >= 4 and 0 < L <= alpha^2/2 with no loss, Case 2 for alpha >= 4 and all L > 0 with z_1 replaced by z_1 - (3 pi)^2 alpha^(-4), both for real C^1 functions with phi(0) = 0 and boundary term alpha phi(L)^2) and McCoy-Wu rescaling (for u > 0 with a_u = (2 M_0 kappa u)^(-1/3)) from the proof of Lemma 2.7(i), Section 2."
     lean: IsingAiryLowerBound.Registry.airy_first_zero_and_mccoy_wu_rescaling
     module: RegistryChallenge
     status: proved
-  - source: "Parts of Lemmas 2.2(ii), 2.5(i), and 2.5(ii), and steps from the proofs of Lemmas 2.2(ii), 2.5(iii), 2.6(iii), and 4.1(ii), Sections 2 and 4 (Robin boundary parameters for beta > beta_c and Laplacian positivity for r0 > 0, rN >= 0, Robin eigenmode quantization with spacing >= pi/(2N) and exact unit-norm eigenvectors under 0 < rho_N < rho_0 < 1, 1/(1-rho_0)+1/(1-rho_N) <= N, W R >= 4, and |N - 2 W R| <= 1, strict gap a < gamma, algebraic reflection decomposition for symmetric anticommuting matrices, commutator [L_N, sgn_x] as difference of two rank-one matrices, two-wall reflection sum, two scalar dyadic sums, invertibility of Q + 1 and contraction ||(V U^(-1)) z|| < ||z|| for all z != 0 for real B = P * Q with P symmetric positive definite, Q^T Q = 1, <x, B x> > 0 for all x != 0)."
+  - source: "The spectrum, momenta, and eigenbasis of finite-N Lemma 2.2(i)-(ii) (Robin parameters for beta > beta_c, strict positive definiteness of robinLaplacian N r0 rN for r0 > 0 and rN >= 0, exact printed spacing >= pi/(3 W R) and complete orthonormal eigenbasis {w_m} of robinLaplacian N (1 - rho_0) (1 - rho_N) with eigenvalues 2 sin^2(k_m/2) for beta = beta_c + 1/R, W >= 1, R >= 6, |N - 2 W R| <= 1, and for every N >= 1 and beta > beta_c a complete orthonormal even-parity eigenbasis {psi_S} of stripTransfer0 N beta with eigenvalues Lambda_0 exp(-sum gamma_m) and gamma_0 + gamma_1 > 4(beta - beta*)) plus [L_N, sgn_x] and the bound (str:Sshell) with constant 270 (for 1 <= x <= N, W >= 1, R > 0 and any orthonormal eigenbasis of robinLaplacian N r0 rN with eigenvalues 2 sin^2(k_m/2), momenta k_m in (0, pi), spacing >= pi/(3 W R), and the eigenvector bounds proved in the third part of the theorem) from Lemma 2.5(ii)-(iii), Section 2."
     lean: IsingAiryLowerBound.Registry.free_fermion_reflection_and_robin_spectrum
-    module: RegistryChallenge
-    status: proved
-  - source: "The gauge step in the proof of Lemma 5.1(ii) and the animal count used in the proof of Proposition 6.2, Sections 5 and 6 (existence of a box gauge for flat +-1 edge cocycles preserving horizontal/vertical DRC equality and the free-boundary finite-volume Ising partition function, and multiplying each spin correlation by prod_{p in A} tau_p, plus a spanning-tree bound <= 64^M on 8-connected rooted lattice animals in Z^2, cf. Klarner)."
-    lean: IsingAiryLowerBound.Registry.klarner_animals_and_box_gauge
     module: RegistryChallenge
     status: proved

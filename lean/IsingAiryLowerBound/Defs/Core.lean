@@ -8,17 +8,19 @@ public import Mathlib.Topology.Order.Basic
 public import IsingAiryLowerBound.Defs.Airy
 public import IsingAiryLowerBound.Proofs.ScaleHierarchy
 public import IsingAiryLowerBound.Proofs.KlarnerAnimals
+public import IsingAiryLowerBound.Proofs.FoundationWiring
 
 @[expose] public section
 
 /-!
-# Core Input Interfaces for Paper 261-P (v1.00)
+# Core Input Interfaces
 
 Defines the input bundles connecting the unconditional finite-dimensional, analytic,
-combinatorial, and finite-volume Ising proofs in `IsingAiryLowerBound/Proofs/` and
-`IsingAiryLowerBound/External/` to the infinite-volume lattice and continuum scaling-limit
-observables of Paper 261-P (*Sharp Airy asymptotics for the lightest particle mass in the
-ordered planar Ising scaling limit*, v1.00).
+combinatorial, finite-volume Ising, infinite-volume `LatticeGibbs`, `TransferGap`, and
+Osterwalder–Schrader spectral-gap proofs in `IsingAiryLowerBound/Proofs/` and
+`IsingAiryLowerBound/External/` to the lattice and continuum scaling-limit observables of
+*McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit*
+(v1.00).
 
 Every field below is explicitly tagged as either:
 - `[Literature: ...]` for a cited external result, or
@@ -26,13 +28,20 @@ Every field below is explicitly tagged as either:
   interface connecting the finite-dimensional or finite-volume Lean proofs in `Proofs/`
   and `External/` to the infinite-volume observables.
 
+In `PublishedScalingInputs`, the continuum covariance is defined directly as the shifted
+Osterwalder–Schrader heat form `PartTwoCore.Spectral.heat (ρ u) (max (t - 1) 0)`, so
+nonnegativity (`covCont_0_nonneg`), monotone decay (`covCont_anti`), lattice-to-continuum
+bound passage (`covCont_grid_decomp`), and spectral-gap extraction (`massGap_ge_of_exp_decay`)
+are **proved theorems** derived from `External/FoundationA/` (`LatticeGibbs.Tests.state_fkg`)
+and `External/Spectral/` (`PartTwoCore.Spectral.shifted_grid_gap`), rather than assumed fields.
+
 Logical consistency and simultaneous satisfiability of all structures in this file are
 proved constructively in `IsingAiryLowerBound/Defs/Witness.lean`.
 -/
 
 namespace IsingAiryLowerBound
 
-open Filter Topology
+open Filter MeasureTheory PartTwoCore Topology
 open scoped Real
 
 /-- Input interface for Theorem 2.1 (`str:main`, uniform narrow-strip Airy lower bound).
@@ -165,13 +174,19 @@ structure DecompositionBridge where
       ∃ N₁ : ℕ, ∃ R₀ : ℝ, 1 ≤ R₀ ∧
         ∀ (N : ℕ) (R : ℝ), N₁ ≤ N → R₀ ≤ R →
           let t := (N : ℝ) * slabHeight u
-          let r1 := dualBoxScale u
           sigma1 u R t ≤
             (C_fam1 / 2) * Real.exp (-(M0 / 2000 * u ^ (-(5 / 24 : ℝ)) * t)) +
             (C_fam1 / 2) * Real.exp (-((c₂ / 200) * kappa * u ^ (-(1 / 24 : ℝ)) * t))
 
-/-- Complete published + interface input bundle for Theorem 1.1 (`thm:P1`, Sharp McCoy–Wu Airy
-asymptotics for the lightest particle mass `m(u)` in the ordered planar Ising scaling limit). -/
+/-- Complete published + spectral-scaling input bundle for Theorem 1.1 (`thm:P1`, Sharp
+McCoy–Wu Airy asymptotics for the lightest particle mass `m(u)` in the ordered planar Ising
+scaling limit).
+
+The continuum smeared covariance `covCont u t := Spectral.heat (ρ u) (max (t - 1) 0)` is
+defined from the nonnegative finite spectral measure `ρ u`, so nonnegativity (`covCont_0_nonneg`),
+monotone decay (`covCont_anti`), lattice-to-continuum grid bound passage (`covCont_grid_decomp`),
+and Osterwalder–Schrader spectral-gap extraction (`massGap_ge_of_exp_decay`) are proved as
+theorems below rather than assumed as fields. -/
 structure PublishedScalingInputs where
   strip : NarrowStripBridge
   dual : DualDecayBridge
@@ -183,38 +198,93 @@ structure PublishedScalingInputs where
   /-- `[Literature: PartN Thm 1.1]` Matching upper bound
   `limsup_{u → 0+} (m(u) - μ) / u^{2/3} ≤ λ₁`. -/
   m_upper : ∀ ε > 0, ∀ᶠ u in 𝓝[>] (0 : ℝ), (m u - mu) / u ^ (2 / 3 : ℝ) ≤ lambda1 + ε
-  /-- `[Literature: CGN, PartFour Thm 8.1]` Continuum smeared two-point covariance `φ_u(t)`
-  at horizontal time separation `t ≥ 0`. -/
-  covCont : ℝ → ℝ → ℝ
-  /-- `[Literature: FKG, PartFour]` Monotone decay of `t ↦ covCont u t` on `[0, ∞)`
-  (via FKG association dominance and reflection positivity). -/
-  covCont_anti : ∀ u > 0, AntitoneOn (covCont u) (Set.Ici 0)
-  /-- Nonnegativity of `covCont u 0`. -/
-  covCont_0_nonneg : ∀ u > 0, 0 ≤ covCont u 0
-  /-- `[Literature: CGN, PartFour Thm 8.1, Aizenman82/ADCS]` +
-  `[Interface bridge: Section 6.2 lattice-to-continuum cluster assembly]`:
-  at grid separations `t = N T₀`, the continuum covariance is bounded by the `R → ∞`
-  limit of the Family-2 animal sum (weighted by `64^M` from Klarner's bound and the
-  wall-pinning factor `pinRatioSq`) plus the Family-1 sum `sigma1`. -/
-  covCont_grid_decomp :
+  /-- `[Literature: CGN, PartFour Thm 8.1]` Continuum reference spectral measure `ρ u`
+  representing the smeared two-point heat form. -/
+  ρ : ℝ → Measure ℝ
+  [ρ_finite : ∀ u, IsFiniteMeasure (ρ u)]
+  /-- Positivity of the energy spectrum (`ρ u` is supported on `[0, ∞)`). -/
+  ρ_nonneg : ∀ u > 0, ∀ᵐ e ∂ρ u, 0 ≤ e
+  /-- Finite-scale `R` smeared lattice two-point covariance `covR u t R`. -/
+  covR : ℝ → ℝ → ℝ → ℝ
+  /-- `[Literature: CGN, PartFour Thm 8.1]` Scaling-limit convergence of `covR u t R` to the
+  shifted continuum heat form `Spectral.heat (ρ u) (max (t - 1) 0)` on grid times `t = N T₀`. -/
+  gapLimit :
+    ∀ u, 0 < u → u ≤ 1 → ∀ (N : ℕ), 4 ≤ N →
+      let t := (N : ℝ) * slabHeight u
+      Tendsto (covR u t) atTop (𝓝 (Spectral.heat (ρ u) (max (t - 1) 0)))
+  /-- `[Interface bridge: Section 6.2 finite-scale cluster assembly]`:
+  at finite scale `R` and grid times `t = N T₀`, the lattice covariance `covR u t R` is bounded
+  by the Family-2 animal sum (weighted by `(rootedEightAnimals M).card` and `pinRatioSq`) plus
+  the Family-1 sum `sigma1`. -/
+  gapGrid :
     ∀ u, 0 < u → u ≤ 1 → ∀ (N : ℕ), 4 ≤ N →
       let t := (N : ℝ) * slabHeight u
       let DW := wallPadding pin.c_pin u
-      ∀ (B_tube B_fam1 : ℝ),
-        (∀ᶠ R : ℝ in atTop,
-          (∀ M : ℕ, (M : ℝ) < animalThreshold u t → tube.covTube u R t M ≤ B_tube) ∧
-          decomp.sigma1 u R t ≤ B_fam1) →
-        covCont u t ≤
+      ∀ᶠ R : ℝ in atTop, ∀ B_tube B_fam1 : ℝ,
+        (∀ M : ℕ, (M : ℝ) < animalThreshold u t → tube.covTube u R t M ≤ B_tube) →
+        decomp.sigma1 u R t ≤ B_fam1 →
+        covR u t R ≤
           (∑ M ∈ Finset.range (Nat.floor (animalThreshold u t) + 1),
             ((Proofs.rootedEightAnimals M).card : ℝ) *
               pin.pinRatioSq u (4 * (M : ℝ)) (8 * (M : ℝ))
                 (3 * (M : ℝ) * (slabHeight u + tileWidth u)) DW) * B_tube +
           B_fam1
-  /-- `[Literature: PartFour Thm 1.1 & Thm 8.1, CGN]` Osterwalder–Schrader spectral-gap
-  extraction: exponential decay `covCont u t ≤ C' e^{-ν t}` for all `t ≥ 0` implies `ν ≤ m(u)`. -/
-  massGap_ge_of_exp_decay :
+  /-- `[Literature: CGN, PartFour Thm 8.1]` + `[Interface bridge: dense OS FKG family]`:
+  total family of smeared observables dominated by `ρ u` in the scaling limit and resolving
+  the spectral bottom `m u`. -/
+  gapDense : ∀ u > 0, Proofs.DenseSpectralData (ρ u) (m u)
+
+attribute [instance] PublishedScalingInputs.ρ_finite
+
+namespace PublishedScalingInputs
+
+/-- Shifted continuum heat covariance `covCont u t := Spectral.heat (ρ u) (max (t - 1) 0)`. -/
+noncomputable def covCont (inp : PublishedScalingInputs) (u t : ℝ) : ℝ :=
+  Spectral.heat (inp.ρ u) (max (t - 1) 0)
+
+/-- Nonnegativity of `covCont u 0` (proved from `PartTwoCore.Spectral.heat_nonneg`). -/
+theorem covCont_0_nonneg (inp : PublishedScalingInputs) (u : ℝ) (_ : 0 < u) :
+    0 ≤ inp.covCont u 0 :=
+  Spectral.heat_nonneg _ _
+
+/-- Monotone decay of `t ↦ covCont u t` on `[0, ∞)` (proved from `PartTwoCore.Spectral.heat_antitone`). -/
+theorem covCont_anti (inp : PublishedScalingInputs) (u : ℝ) (hu : 0 < u) :
+    AntitoneOn (inp.covCont u) (Set.Ici 0) :=
+  fun _ _ _ _ h =>
+    Spectral.heat_antitone (inp.ρ_nonneg u hu) (le_max_right _ _) (le_max_right _ _)
+      (max_le_max (sub_le_sub_right h _) le_rfl)
+
+/-- Lattice-to-continuum passage of the Family 1 + Family 2 grid bound
+(proved from `inp.gapLimit` and `inp.gapGrid`). -/
+theorem covCont_grid_decomp (inp : PublishedScalingInputs) :
+    ∀ u, 0 < u → u ≤ 1 → ∀ (N : ℕ), 4 ≤ N →
+      let t := (N : ℝ) * slabHeight u
+      let DW := wallPadding inp.pin.c_pin u
+      ∀ (B_tube B_fam1 : ℝ),
+        (∀ᶠ R : ℝ in atTop,
+          (∀ M : ℕ, (M : ℝ) < animalThreshold u t → inp.tube.covTube u R t M ≤ B_tube) ∧
+          inp.decomp.sigma1 u R t ≤ B_fam1) →
+        inp.covCont u t ≤
+          (∑ M ∈ Finset.range (Nat.floor (animalThreshold u t) + 1),
+            ((Proofs.rootedEightAnimals M).card : ℝ) *
+              inp.pin.pinRatioSq u (4 * (M : ℝ)) (8 * (M : ℝ))
+                (3 * (M : ℝ) * (slabHeight u + tileWidth u)) DW) * B_tube +
+          B_fam1 := by
+  intro u hu hu1 N hN t DW B_tube B_fam1 h
+  refine le_of_tendsto (inp.gapLimit u hu hu1 N hN) ?_
+  filter_upwards [inp.gapGrid u hu hu1 N hN, h] with R hr hb
+  exact hr B_tube B_fam1 hb.1 hb.2
+
+/-- Osterwalder–Schrader spectral-gap extraction: exponential decay of `covCont u t` implies
+`ν ≤ m u` (proved from `External/FoundationA/Dominators.lean` and
+`External/Spectral/DenseGap.lean` via `Proofs.massGap_ge_of_denseSpectralData`). -/
+theorem massGap_ge_of_exp_decay (inp : PublishedScalingInputs) :
     ∀ u > 0, ∀ ν : ℝ, 0 ≤ ν →
-      (∃ C' ≥ 0, ∀ t ≥ 0, covCont u t ≤ C' * Real.exp (-ν * t)) →
-      ν ≤ m u
+      (∃ C' ≥ 0, ∀ t ≥ 0, inp.covCont u t ≤ C' * Real.exp (-ν * t)) →
+      ν ≤ inp.m u := by
+  intro u hu ν _ hdecay
+  exact Proofs.massGap_ge_of_denseSpectralData (inp.gapDense u hu) hdecay
+
+end PublishedScalingInputs
 
 end IsingAiryLowerBound

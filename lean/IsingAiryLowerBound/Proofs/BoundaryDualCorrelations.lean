@@ -10,9 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 @[expose] public section
 
 /-!
-# Section 4: Boundary-Spin Dual Correlations (Paper 261-P Lemma 4.1)
+# Section 4: Boundary-Spin Dual Correlations (the paper's Lemma 4.1)
 
-Proves the self-contained analytic/algebraic bounds of Paper 261-P Lemma 4.1(i)–(ii):
+Proves the self-contained analytic/algebraic bounds of the paper's Lemma 4.1(i)–(ii):
 1. Part (i) half-plane upper bound:
    from the free-fermion sandwich `e^{2β} ∑_{m=1}^{H+1} c_m² e^{-(4R+1) γ_m}` with `c_m² ≤ 8/H`
    and `γ_m ≥ m / (2H)`, we obtain `≤ 4 e^{2β} / R`, and via RSW + FKG (`c_RSW p_bdry² ≤ C₀ / R`),

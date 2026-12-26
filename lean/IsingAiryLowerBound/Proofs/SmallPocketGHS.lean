@@ -12,7 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Global GHS Small-Pocket Area Bound (Lemma 6.1, `dec:ghs`)
 
 Uses the proved finite-volume ferromagnetic Ising inequalities (`External.IsingModel`,
-`External.IsingCorrelation`, `External.GriffithsHurstSherman`) to establish Paper 261-P Lemma 6.1:
+`External.IsingCorrelation`, `External.GriffithsHurstSherman`) to establish the paper's Lemma 6.1:
 1. **Free-BC pocket magnetization bound via GHS:** on any finite pocket `P` with ferromagnetic
    couplings `J_P` and zero boundary field, `⟨σ_v⟩_{P, free, r} ≤ r * ∑_{w ∈ P} Cov_{P, free, 0}(σ_v, σ_w)`
    for every `r ≥ 0` (by `hasDerivAt_isingMagnetization_line`, `antitoneOn_isingSpinCov_line`,

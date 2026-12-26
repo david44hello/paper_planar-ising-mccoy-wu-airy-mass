@@ -15,14 +15,14 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 Proves the exact Lagrange sine-squared sum identity, uniform MVT momentum spacing bounds
 (eq. `str:spacing`), uniform eigenvector amplitude and finite-difference bounds (eq. `str:eigbd`),
 strict positivity of single-fermion energies above `κ_R / R`, and the `cosh` dispersion bounds
-used in Paper 261-P Lemma 2.2(ii) and Lemma 4.1(i)–(ii).
+used in the paper's Lemma 2.2(ii) and Lemma 4.1(i)–(ii).
 -/
 
 namespace IsingAiryLowerBound.Proofs
 
 open Real
 
-/-- Exact Lagrange sine-squared sum identity (Paper 261-P Lemma 2.2(ii)):
+/-- Exact Lagrange sine-squared sum identity (the paper's Lemma 2.2(ii)):
 `∑_{j=0}^N sin²(k j + θ) = (N+1)/2 - sin((N+1)k) cos(Nk + 2θ) / (2 sin k)`. -/
 theorem lagrange_sin_sq_sum (N : ℕ) (k θ : ℝ) (hsin : Real.sin k ≠ 0) :
     ∑ j ∈ Finset.range (N + 1), Real.sin (k * (j : ℝ) + θ) ^ 2 =

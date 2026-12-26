@@ -12,7 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-!
 # Planar Ising Critical Constants and Three-Scale Parameter Hierarchy (Table 1 & Section 6)
 
-Defines the exact physical constants of Paper 261-P (`β_c`, `β_R`, `β^*`, `κ = 4`, `μ = 8`,
+Defines the exact physical constants of the paper's (`β_c`, `β_R`, `β^*`, `κ = 4`, `μ = 8`,
 `M_0 = (8 √2)^{1/8}`, `κ_R`, `z_1`, `λ_1`) and the three-scale parameter hierarchy
 (`L_0`, `T_0`, `W_u`, `W_max`, `D_0`, `D_W`, `r_1`, `M_thr`), and proves unconditionally:
 - Exact critical point identities `sinh (2 β_c) = 1`, `exp (2 β_c) = 1 + √2`,

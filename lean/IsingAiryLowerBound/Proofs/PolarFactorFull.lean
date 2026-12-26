@@ -15,7 +15,7 @@ public import IsingAiryLowerBound.Proofs.PolarFactor
 /-!
 # Full Polar-Factor Bogoliubov Contraction Theorem (Lemma 4.1(ii))
 
-Proves the complete finite-dimensional polar-factor contraction theorem of Paper 261-P
+Proves the complete finite-dimensional polar-factor contraction theorem of the paper
 Lemma 4.1(ii) without any assumed contraction or spectral hypothesis:
 
 Given any real `n × n` matrices `B, P, Q` satisfying:

@@ -12,7 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 /-!
 # Polar-Factor Strictly Contractive Bogoliubov Pairing (Lemma 4.1(ii))
 
-Proves the pure finite-dimensional linear algebra heart of Paper 261-P Lemma 4.1(ii):
+Proves the pure finite-dimensional linear algebra heart of the paper's Lemma 4.1(ii):
 - If a real matrix `B = P * Q` has `P` Hermitian positive definite, `Q` real orthogonal, and
   `1/2 (B + Bᵀ) > 0`, then every complex eigenvalue `λ` of `Q` has `0 < λ.re` (equivalently
   `cos θ > 0`), and `1/2 (Q + Qᵀ)` is strictly positive definite.

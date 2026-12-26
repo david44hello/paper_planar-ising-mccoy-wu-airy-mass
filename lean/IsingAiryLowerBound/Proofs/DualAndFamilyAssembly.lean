@@ -15,7 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # Sections 3, 4, 5, 6 & Theorem 1.1 Assembly
 
-Proves the complete quantitative assembly steps of Paper 261-P:
+Proves the complete quantitative assembly steps of the paper:
 - Remark 5.2: monotonicity of `x ↦ (1 + x) / (1 - x)` on `[0, 1)` and patch-by-patch
   telescoping `|log ϱ| ≤ C p e^{-ν d}`.
 - Theorem 5.3 & Remark 5.4: full 7-step assembly of uniform box-to-box dual DRC and FK-Ising

@@ -15,7 +15,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # Wall-Pinning Ratio Identity (Proposition 3.1) & 1D Sweep Matrix / Step 5 Assembly (Proposition 4.2)
 
-Proves concrete, self-contained parts of Paper 261-P Sections 3 and 4:
+Proves concrete, self-contained parts of the paper's Sections 3 and 4:
 1. **Proposition 3.1 (exact wall-pinning partition ratio identity):**
    On any finite Ising graph `Λ`, pinning spins to `+1` on `W ⊂ Λ` (`Z_{Λ'}` = sum over `{σ|_W ≡ +1}`)
    gives the exact identity

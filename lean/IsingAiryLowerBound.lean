@@ -4,12 +4,19 @@ module
 public import IsingAiryLowerBound.Defs.Airy
 public import IsingAiryLowerBound.Defs.Core
 public import IsingAiryLowerBound.Defs.Witness
+public import IsingAiryLowerBound.Proofs.AiryPositivity
+public import IsingAiryLowerBound.Proofs.StripMajorana
+public import IsingAiryLowerBound.Proofs.StripFreeFermion
+public import IsingAiryLowerBound.Proofs.StripReflection
+public import IsingAiryLowerBound.Proofs.StripReflectionShells
+public import IsingAiryLowerBound.Proofs.FoundationWiring
 public import IsingAiryLowerBound.Paper.Statements
 
 /-!
-# Sharp Airy Asymptotics for the Lightest Particle Mass in the Ordered Planar Ising Scaling Limit
+# McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit
 
-Root module of the Lean 4 formalization for Paper 261-P (v1.00).
-Exports all definitions, the non-vacuity witness, all 27 proof and external foundation modules,
+Root module of the Lean 4 formalization of *McCoy and Wu's (1978) Leading Airy Law Holds for the
+Lightest Particle in the Ordered Planar Ising Scaling Limit* (v1.00).
+Exports all definitions, the non-vacuity witness, all proof and external foundation modules,
 and all 18 numbered paper statements in `IsingAiryLowerBound.Paper`.
 -/

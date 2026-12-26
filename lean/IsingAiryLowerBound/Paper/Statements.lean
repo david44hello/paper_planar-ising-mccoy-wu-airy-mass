@@ -2,6 +2,7 @@
 module
 
 public import IsingAiryLowerBound.Defs.Core
+public import IsingAiryLowerBound.Proofs.AiryPositivity
 public import IsingAiryLowerBound.Proofs.AiryProperties
 public import IsingAiryLowerBound.Proofs.AiryVariational
 public import IsingAiryLowerBound.Proofs.BoundaryDualCorrelations
@@ -22,25 +23,30 @@ public import IsingAiryLowerBound.Proofs.SliceAndSweep
 public import IsingAiryLowerBound.Proofs.SmallPocketGHS
 public import IsingAiryLowerBound.Proofs.SmoothIMS
 public import IsingAiryLowerBound.Proofs.StripAndLowEnergy
+public import IsingAiryLowerBound.Proofs.StripFreeFermion
+public import IsingAiryLowerBound.Proofs.StripMajorana
+public import IsingAiryLowerBound.Proofs.StripReflection
+public import IsingAiryLowerBound.Proofs.StripReflectionShells
 public import IsingAiryLowerBound.Proofs.SweepAndPinning
 public import IsingAiryLowerBound.Proofs.TwoWallReflAndShells
+public import IsingAiryLowerBound.Proofs.FoundationWiring
 
 @[expose] public section
 
 /-!
-# Paper Statements for Paper 261-P (v1.00)
+# Paper Statements (v1.00)
 
-*Sharp Airy asymptotics for the lightest particle mass in the ordered planar Ising scaling limit*
+*McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit*
 
 One-to-one public declaration interface covering all 18 numbered results of v1.00 of the paper:
 - **Theorem 1.1 (`thm:P1`)**: Sharp McCoy–Wu Airy lower bound and exact asymptotic for `m(u)`
 - **Theorem 2.1 (`str:main`)**: Uniform narrow-strip Airy lower bound
-- **Lemma 2.2 (`str:ff`)**: Unconditional free-fermion Robin Laplacian, spectrum & eigenfunctions
+- **Lemma 2.2 (`str:ff`)**: Unconditional free-fermion `(+,+)` strip transfer-matrix diagonalization, Robin Laplacian, exact `π/(3WR)` spacing & orthonormal eigenbasis
 - **Lemma 2.3 (`str:ghs`)**: Unconditional finite-box RSW magnetization, vacuum double-integral & GHS core
 - **Lemma 2.4 (`str:ims`)**: Unconditional 2-piece matrix IMS identity (`X² + Y² = 1`), headroom & scalar inequalities
-- **Lemma 2.5 (`str:bb`)**: Unconditional algebraic reflection decomposition, commutators & scalar dyadic sums
+- **Lemma 2.5 (`str:bb`)**: Algebraic reflection decomposition, concrete Majorana conjugation `σ_0^z σ_x^z`, rank-2 `[kaufmanM2, matSx2]` (`str:Mcomm`), `[L_N, sgn_x]`, `[S_1, S_x]`, unconditional momentum-shell bound `(str:Sshell)`, and `(str:Cshell)`/`(str:BClow)` from `(str:Khs)` (infinite telescoping `str:Btel`, Parseval `str:parseval`, `reflA/B/Stilde`, and `H₂` action `str:bb2` proved in `Proofs/StripReflection.lean`)
 - **Lemma 2.6 (`str:pos`)**: Unconditional two-wall reflection sum `-2|j₂ - j₁|` & scalar tail sums
-- **Lemma 2.7 (`str:qultra`)**: Unconditional Airy ODE, first zero `z₁ ∈ [3/2, 39/10]`, rescaling, Dirichlet bound on `[0, L]` (`L ≤ z₁`), exponential-tail integral & 1D IMS identity
+- **Lemma 2.7 (`str:qultra`)**: 1D Robin-slice Airy variational lower bound (Case 1 & Case 2, for real `C¹` functions) and McCoy–Wu rescaling from the proof of Lemma 2.7(i) (Fock-space operator inequality and parts (ii)–(iii) omitted)
 - **Lemma 2.8 (`str:p4`)**: Unconditional scalar ray integral & contraction factor (at `ℓ = (40/(c₀ κ)) log(1/u)`)
 - **Proposition 3.1 (`pin:main`)**: Padded tile-animal wall-pinning bound (`D_W = (2/c) log(1/u)`) from `WallPinningBridge`
 - **Lemma 4.1 (`tub:stripbdry`)**: Unconditional polar-factor contraction & scalar fermion bounds
@@ -57,35 +63,54 @@ Short descriptions appear above each declaration; the complete hypotheses are th
 
 namespace IsingAiryLowerBound.Paper
 
-open Filter Topology ProbabilityTheory
+open Filter LatticeGibbs MeasureTheory PartTwoCore ProbabilityTheory Topology TransferGap
 open scoped Real Matrix
 
 /-! ## Section 2: Uniform Narrow-Strip Airy Lower Bound -/
 
-/-- **Theorem 2.1 (`str:main`, Uniform narrow-strip Airy lower bound).**
-Under `inp : NarrowStripBridge` (published Balian–Brézin / DCHN / WMTB / PartN / GHS /
-Griffiths II / Löwner–Heinz inputs plus the Fock-space IMS reduction interface),
-for every `ε > 0` there exists `u₀ > 0` such that for all `u ∈ (0, u₀]` and all
-`W ∈ [u^{-9/8}/2, 2 u^{-5/4}]`, eventually as `R → ∞`,
-`m_{W,R}^+(u) ≥ μ + (λ₁ - ε) u^{2/3}`. -/
+/-- **Theorem 2.1 (`str:main`, Uniform narrow-strip Airy lower bound & interacting Ising strip
+physical mass).**
+1. Unconditional interacting strip transfer-operator theorem (`External/FoundationA/StripMass.lean`):
+   for any finite interacting ferromagnetic Ising strip transfer operator `t = Strip.isingRow K g J hJ`,
+   `t.mass R > 0`, `t.mass R = -R log(λ₁ / λ₀)` for the exact second-largest eigenvalue `λ₁`, and
+   every row covariance decays as `|t.rowCov f g' n| ≤ ‖t.embed f‖ ‖t.embed g'‖ exp(-t.mass R · n/R)`.
+2. Under `inp : NarrowStripBridge`, for every `ε > 0` there exists `u₀ > 0` such that for all
+   `u ∈ (0, u₀]` and all `W ∈ [u^{-9/8}/2, 2 u^{-5/4}]`, eventually as `R → ∞`,
+   `m_{W,R}^+(u) ≥ μ + (λ₁ - ε) u^{2/3}`. -/
 theorem theorem_2_1 (inp : NarrowStripBridge) :
-    ∀ ε > 0, ∃ u₀ > 0, ∀ u, 0 < u → u ≤ u₀ →
+    (∀ (I : Type) [Fintype I] [DecidableEq I] (K : I → I → ℝ) (g J : I → ℝ)
+      (hJ : ∀ i, 0 ≤ J i) (i : I), 0 < J i → ∀ R : ℝ, 0 < R →
+      let t := Strip.isingRow K g J hJ
+      0 < t.mass R ∧
+      (∃ j : Strip.CenteredIndex (I → Bool),
+        t.mass R = -R * Real.log (t.eigenvalue j.val / t.eigenvalue topEigIdx) ∧
+        ∀ k : Strip.CenteredIndex (I → Bool), t.eigenvalue k.val ≤ t.eigenvalue j.val) ∧
+      (∀ (f g' : (I → Bool) → ℝ) (n : ℕ),
+        |t.rowCov f g' n| ≤ ‖t.embed f‖ * ‖t.embed g'‖ * Real.exp (-t.mass R * (n / R)))) ∧
+    (∀ ε > 0, ∃ u₀ > 0, ∀ u, 0 < u → u ≤ u₀ →
       ∀ W, (1 / 2) * u ^ (-9 / 8 : ℝ) ≤ W → W ≤ 2 * u ^ (-5 / 4 : ℝ) →
       ∀ᶠ R : ℝ in atTop,
-        mu + (lambda1 - ε) * u ^ (2 / 3 : ℝ) ≤ inp.mGap u W R :=
-  Proofs.narrow_strip_gap_assembly inp.C_err_nonneg inp.ims_spectral_reduction
+        mu + (lambda1 - ε) * u ^ (2 / 3 : ℝ) ≤ inp.mGap u W R) :=
+  ⟨fun _ _ _ K g J hJ _ hi _ hR => Proofs.strip_isingRow_physical_mass K g J hJ hi hR,
+   Proofs.narrow_strip_gap_assembly inp.C_err_nonneg inp.ims_spectral_reduction⟩
 
-/-- **Lemma 2.2 (`str:ff`, Free-fermion Robin Laplacian, quantization, and eigenfunctions).**
+/-- **Lemma 2.2 (`str:ff`, Free-fermion `(+,+)` strip transfer-matrix diagonalization,
+Robin Laplacian, exact `π/(3WR)` quantization, and orthonormal eigenfunctions).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
 Establishes:
 1. Exact Robin boundary parameters `0 < ρ_N < ρ_0 = e^{-2β} coth β < 1` for `β > β_c`,
    `c C - 1 = cosh(2(β - β*))`, and phase derivative bounds `0 < θ'(k) ≤ 1/(1 - ρ)`.
 2. Strict positive definiteness of `robinLaplacian N r0 rN` for `r0 > 0, rN ≥ 0`.
-3. Full Robin eigenmode quantization `Φ(k_m) = m π`, proved mode spacing
-   `m π/(2N) ≤ k_m ≤ π - π/(2N)` and `k_{m+1} - k_m ≥ π/(2N)`, and exact unit-norm
-   eigenvectors of `robinLaplacian N (1 - ρ₀) (1 - ρ_N)` obeying `|v_j| ≤ 2/√(W R)`
-   and `|v_j - v_{j-1}| ≤ 2 k_m / √(W R)`.
-4. Strictly positive mass gap `a < γ` when `cosh γ = cosh a + 2 sin²(k / 2)` (`0 < k < π`). -/
+3. Physical specialization (`β = β_c + 1/R`, `W ≥ 1`, `R ≥ 6`, `|N - 2 W R| ≤ 1`): exact Robin
+   quantization `Φ(k_m) = m π`, exact printed mode spacing `k_{m+1} - k_m ≥ π/(3 W R)`, complete
+   orthonormal eigenbasis `{w_m}` of `robinLaplacian N (1 - ρ₀) (1 - ρ_N)` with eigenvalues
+   `2 sin²(k_m / 2)`, `|w_m(j)| ≤ 2/√(W R)`, and `|w_m(j) - w_m(j-1)| ≤ 2 k_m / √(W R)`.
+4. Exact finite-`N` (`N ≥ 1`, `β > β_c`) free-fermion Fock-space diagonalization of the concrete
+   `2^N × 2^N` `(+,+)` strip transfer matrix `stripTransfer0 N β` on `(Fin N → Bool) → ℂ`:
+   strictly increasing `0 < k_0 < ... < k_N < π` and `2(β - β^*) < γ_0 < ... < γ_N` with
+   `cosh γ_m = cosh(2(β - β^*)) + 2 sin²(k_m/2)`, `Λ₀ > 0`, complete orthonormal even-parity
+   eigenbasis `{ψ_S : S ⊆ Fin (N + 1), Even |S|}` with eigenvalues `Λ₀ exp(-∑_{m ∈ S} γ_m)`,
+   and exact two-particle spectral gap `γ_0 + γ_1 > 4(β - β^*)`. -/
 theorem lemma_2_2 :
     (∀ β : ℝ, betaC < β →
       let C := Real.cosh (2 * β)
@@ -101,44 +126,71 @@ theorem lemma_2_2 :
     (∀ (N : ℕ) (r0 rN : ℝ) (v : Fin (N + 1) → ℝ), 0 < r0 → 0 ≤ rN → v ≠ 0 →
       0 < ∑ i : Fin (N + 1), ∑ j : Fin (N + 1),
         v i * Proofs.robinLaplacian N r0 rN i j * v j) ∧
-    (∀ (N : ℕ) (ρ0 ρN W R : ℝ),
-      3 ≤ N → 0 < ρN → ρN < ρ0 → ρ0 < 1 →
-      1 / (1 - ρ0) + 1 / (1 - ρN) ≤ (N : ℝ) →
-      4 ≤ W * R → |(N : ℝ) - 2 * W * R| ≤ 1 →
+    (∀ (N : ℕ) (W R : ℝ), 1 ≤ W → 6 ≤ R → |(N : ℝ) - 2 * W * R| ≤ 1 →
+      let β := betaR R
+      let C := Real.cosh (2 * β)
+      let c := Real.cosh (2 * betaStar β)
+      let ρ0 := (C + 1) * (c - 1)
+      let ρN := (C - 1) * (c - 1)
       let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + Proofs.robinPhase ρ0 k + Proofs.robinPhase ρN k
-      ∃ k : ℕ → ℝ,
+      ∃ (k : ℕ → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
         (∀ m, 1 ≤ m → m ≤ N + 1 →
           0 < k m ∧ k m < Real.pi ∧ Φ (k m) = (m : ℝ) * Real.pi ∧
           (m : ℝ) * Real.pi / (2 * (N : ℝ)) ≤ k m ∧
           k m ≤ Real.pi - Real.pi / (2 * (N : ℝ))) ∧
-        (∀ m, 1 ≤ m → m ≤ N → Real.pi / (2 * (N : ℝ)) ≤ k (m + 1) - k m) ∧
-        (∀ m, 1 ≤ m → m ≤ N + 1 →
-          ∃ v : Fin (N + 1) → ℝ,
-            (∑ j : Fin (N + 1), v j ^ 2 = 1) ∧
-            (Proofs.robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec v =
-              (2 * Real.sin (k m / 2) ^ 2) • v ∧
-            (∀ j : Fin (N + 1), |v j| ≤ 2 / Real.sqrt (W * R)) ∧
-            (∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val),
-              |v j - v ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
-                2 * k m / Real.sqrt (W * R)))) ∧
-    (∀ γ a k : ℝ, 0 ≤ γ → 0 < a → 0 < k → k < Real.pi →
-      Real.cosh γ = Real.cosh a + 2 * Real.sin (k / 2) ^ 2 → a < γ) := by
+        (∀ m, 1 ≤ m → m ≤ N → Real.pi / (3 * W * R) ≤ k (m + 1) - k m) ∧
+        (∀ m : Fin (N + 1),
+          (Proofs.robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+            (2 * Real.sin (k (m.val + 1) / 2) ^ 2) • w m) ∧
+        (∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0) ∧
+        (∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m) ∧
+        (∀ (m j : Fin (N + 1)), |w m j| ≤ 2 / Real.sqrt (W * R)) ∧
+        (∀ (m j : Fin (N + 1)) (hj : 1 ≤ j.val),
+          |w m j - w m ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
+            2 * k (m.val + 1) / Real.sqrt (W * R))) ∧
+    (∀ (N : ℕ) (β : ℝ) (hN : 1 ≤ N), betaC < β →
+      let C := Real.cosh (2 * β)
+      let c := Real.cosh (2 * betaStar β)
+      let ρ0 := (C + 1) * (c - 1)
+      let ρN := (C - 1) * (c - 1)
+      let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + Proofs.robinPhase ρ0 k + Proofs.robinPhase ρN k
+      ∃ (k γ : Fin (N + 1) → ℝ) (Λ₀ : ℝ)
+        (ψ : {S : Finset (Fin (N + 1)) // Even S.card} → (Fin N → Bool) → ℂ),
+        (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi ∧ Φ (k m) = ((m.val + 1 : ℕ) : ℝ) * Real.pi) ∧
+        StrictMono k ∧
+        StrictMono γ ∧
+        (∀ m : Fin (N + 1),
+          2 * (β - betaStar β) < γ m ∧
+          Real.cosh (γ m) = Real.cosh (2 * (β - betaStar β)) + 2 * Real.sin (k m / 2) ^ 2) ∧
+        0 < Λ₀ ∧
+        (∀ S : {S : Finset (Fin (N + 1)) // Even S.card},
+          (Proofs.stripTransfer0 N β).mulVec (ψ S) =
+            ((Λ₀ * Real.exp (-(∑ m ∈ S.val, γ m)) : ℝ) : ℂ) • ψ S) ∧
+        (∀ S₁ S₂ : {S : Finset (Fin (N + 1)) // Even S.card},
+          (∑ η : Fin N → Bool, star (ψ S₁ η) * ψ S₂ η) = if S₁ = S₂ then 1 else 0) ∧
+        (∀ v : (Fin N → Bool) → ℂ,
+          v = ∑ S : {S : Finset (Fin (N + 1)) // Even S.card},
+            (∑ η : Fin N → Bool, star (ψ S η) * v η) • ψ S) ∧
+        (4 * (β - betaStar β) < γ ⟨0, Nat.zero_lt_succ N⟩ + γ ⟨1, Nat.succ_lt_succ hN⟩)) := by
   refine ⟨fun β hβ => ?_, fun ρ k h0 h1 => Proofs.robin_phase_deriv_bounds h0 h1,
     fun N r0 rN v hr0 hrN hv => Proofs.robinLaplacian_pos_def hr0 hrN hv,
-    fun N ρ0 ρN W R hN hρN hρ hρ0 hN_large hWR hNa =>
-      Proofs.robin_quantization_and_eigenvector_bounds hN hρN hρ hρ0 hN_large hWR hNa,
-    fun γ a k hγ ha hk0 hkpi hcosh => Proofs.gamma_gt_of_cosh_eq hγ ha hk0 hkpi hcosh⟩
+    fun N W R hW hR hNa => Proofs.robin_physical_exact_spacing_and_basis hW hR hNa,
+    fun N β hN hβ => Proofs.stripTransfer0_free_fermion_spectrum hN hβ⟩
   have hβ0 : 0 < β := lt_trans betaC_pos hβ
   have h1 := Proofs.cosh_mul_cosh_sub_one_eq_cosh_sub hβ0
   have h2 := Proofs.rho0_eq_exp_neg_two_mul_coth hβ0
   have h3 := Proofs.robin_boundary_params_pos hβ
   exact ⟨h1, h2, h3.1, h3.2.1, h3.2.2⟩
 
-/-- **Lemma 2.3 (`str:ghs`, Uniform finite-$R$ GHS, vacuum, and finite-box magnetization core).**
+/-- **Lemma 2.3 (`str:ghs`, Uniform finite-$R$ and infinite-volume GHS, vacuum, and finite-box
+magnetization core).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
 Proves: (1) finite-box magnetization `d^{-1/8}` bound from RSW + two-point decay;
 (2) double-integral vacuum energy bound `f(v) ≤ C₁ v + (1/2) A v²`;
-(3) finite-volume GHS concavity bound on any ferromagnetic finite Ising graph. -/
+(3) finite-volume GHS concavity bound on any ferromagnetic finite Ising graph;
+(4) infinite-volume ferromagnetic Ising (`LatticeGibbs`) GHS covariance antitonicity,
+    plus-box covariance domination, nonpositive third cumulant, and magnetization increment
+    susceptibility bound (`External/FoundationA/State.lean`). -/
 theorem lemma_2_3 :
     (∀ c_RSW C d m_d : ℝ, 0 < c_RSW → 0 ≤ C → 0 < d → 0 ≤ m_d →
       c_RSW * m_d ^ 2 ≤ C * d ^ (-1 / 4 : ℝ) →
@@ -151,10 +203,30 @@ theorem lemma_2_3 :
     (∀ (n : ℕ) (β : ℝ) (J : Matrix (Fin n) (Fin n) ℝ) (r : ℝ) (v : Fin n),
       0 ≤ β → IsFerromagnetic J → 0 ≤ r →
       isingExpect β J (fun _ => r) (isingSpinProd {v}) ≤
-        β * r * ∑ w : Fin n, isingSpinCov β J 0 {v} {w}) :=
+        β * r * ∑ w : Fin n, isingSpinCov β J 0 {v} {w}) ∧
+    (∀ (S : Type) [DecidableEq S] (J : S → S → ℝ) (h k : S → ℝ),
+      Ferro J → (∀ x, 0 ≤ h x) → (∀ x, h x ≤ k x) →
+      (∀ b x y, LatticeGibbs.cov (LatticeGibbs.state J b k) (coord x) (coord y) ≤
+        LatticeGibbs.cov (LatticeGibbs.state J b h) (coord x) (coord y)) ∧
+      (∀ (Λ : Finset S) (x y : S), x ∈ Λ → y ∈ Λ →
+        LatticeGibbs.cov (boxMean J .plus h Λ) (coord x) (coord y) ≤
+          LatticeGibbs.cov (LatticeGibbs.state J .plus h) (coord x) (coord y)) ∧
+      (∀ b x y z, third (LatticeGibbs.state J b h) (coord x) (coord y) (coord z) ≤ 0) ∧
+      (∀ (x : S) (t : ℝ), 0 ≤ t →
+        Summable (fun y => LatticeGibbs.cov (LatticeGibbs.state J .plus h) (coord x) (coord y)) →
+        0 ≤ LatticeGibbs.state J .plus (fun v => h v + t) (coord x) -
+              LatticeGibbs.state J .plus h (coord x) ∧
+        LatticeGibbs.state J .plus (fun v => h v + t) (coord x) -
+              LatticeGibbs.state J .plus h (coord x) ≤
+          t * ∑' y, LatticeGibbs.cov (LatticeGibbs.state J .plus h) (coord x) (coord y))) :=
   ⟨fun _ _ _ _ hc hC hd hm hb => Proofs.box_mag_of_rsw_two_point hc hC hd hm hb,
    fun _ _ _ _ _ _ hv h0 h'0 hf hf' hb => Proofs.vacuum_energy_double_integral hv h0 h'0 hf hf' hb,
-   fun _ _ _ _ v hβ hJ hr => Proofs.pocket_magnetization_le_ghs hβ hJ hr v⟩
+   fun _ _ _ _ v hβ hJ hr => Proofs.pocket_magnetization_le_ghs hβ hJ hr v,
+   fun _ _ _ _ _ hJ hh hk =>
+     ⟨fun b x y => ghs_cov_antitone hJ hh hk b x y,
+      fun _ _ _ hx hy => plus_cov_le_state hJ hh hx hy,
+      fun b x y z => state_ghs hJ hh b x y z,
+      fun x _ ht hs => ghs_mag_deriv_bound hJ hh x ht hs⟩⟩
 
 /-- **Lemma 2.4 (`str:ims`, Smooth IMS localization and resolvent headroom core).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
@@ -180,13 +252,23 @@ theorem lemma_2_4 :
    fun _ ht => Proofs.discrete_resolvent_kernel_le ht,
    fun _ _ hR haR => Proofs.neg_mul_log_one_sub_div_ge hR haR⟩
 
-/-- **Lemma 2.5 (`str:bb`, Algebraic reflection decomposition, rank-2 commutators & scalar dyadic sums).**
+/-- **Lemma 2.5 (`str:bb`, Algebraic reflection decomposition, concrete Majorana conjugation,
+rank-2 commutators, and momentum-shell bounds).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
-Proves: (1) for real symmetric anticommuting `A, B` with `C = A⁻¹`, `A + B = S̃`, `S̃² = 1`,
-`Kᵀ = -K`, `C = (1 - K) S̃ = S̃(1 + K)`, `C² = 1 + Kᵀ K`, `S̃ K = -K S̃ = -B - B C B`;
-(2) exact rank-2 commutators `[L_N, sgn_x]` and `[S_1, S_x]`;
-(3) summability and bounds `≤ 10 (2^j)^{1/8}` and `≤ 8` for the two scalar dyadic sums.
-(Finite telescoping identities are proved separately in `Proofs/ReflectionAlgebra.lean`.) -/
+Exports:
+1. Algebraic reflection identities (`Kᵀ = -K`, `C = (1 - K) S̃ = S̃(1 + K)`, `C² = 1 + Kᵀ K`,
+   `S̃ K = -K S̃ = -B - B C B`) for symmetric anticommuting `A, B` with `C = A⁻¹`, `A + B = S̃`,
+   `S̃² = 1`, exact rank-2 commutators `[L_N, sgn_x]` and `[S_1, S_x]`, and scalar dyadic shell
+   sums (`≤ 10 (2^j)^{1/8}` and `≤ 8`).
+2. Concrete finite-`N` Majorana conjugation `spinOpX N x * γ̃_a * spinOpX N x = (matSx2 N x a a) • γ̃_a`
+   and exact rank-2 commutator `[kaufmanM2 N β, matSx2 N x]` (`str:Mcomm`). (The concrete `M₂`
+   eigenbasis `{e_m^+, e_m^-}`, `reflA/B/Stilde`, Parseval `str:parseval`, infinite telescoping
+   `HasSum` `str:Btel`, and exact Fock-space `H₂` action `str:bb2` are proved in
+   `Proofs/StripReflection.lean` and not exported in `lemma_2_5`; `(str:bb4)` and `|det A_x| = m_x^2 > 0`
+   are omitted.)
+3. Concrete dyadic momentum-shell bounds: unconditional `(str:Sshell)`
+   `‖P_{J_ℓ} S̃_x P_{J_j}‖_{op} ≤ 270 (min(2^j,2^ℓ)/max(2^j,2^ℓ))^{1/2}`, plus `(str:Cshell)`,
+   `(str:BClow)`, and `B₁^{n/2} C H₁^{-1/4}` taking `C = (1 - K) S̃` and `(str:Khs)` as hypotheses. -/
 theorem lemma_2_5 :
     (∀ (n : ℕ) (A B C Stilde : Matrix (Fin n) (Fin n) ℝ),
       Aᵀ = A → Bᵀ = B → A * B + B * A = 0 → C * A = 1 → A * C = 1 →
@@ -218,22 +300,95 @@ theorem lemma_2_5 :
       Summable (fun ℓ : ℕ =>
         (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ)) ∧
       ∑' ℓ : ℕ,
-        (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ) ≤ 8) := by
+        (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ) ≤ 8) ∧
+    (∀ (N : ℕ) (x : Fin (N + 1)), 1 ≤ x.val → ∀ a : Fin (2 * (N + 1)),
+      Proofs.spinOpX N x * Proofs.jwGammaTilde N a * Proofs.spinOpX N x =
+        (Proofs.matSx2 N x.val a a : ℂ) • Proofs.jwGammaTilde N a) ∧
+    (∀ (N x : ℕ) (hx1 : 1 ≤ x) (hxN : x ≤ N) (β : ℝ),
+      let a1 := (Proofs.kaufmanS2 N (β / 2)).mulVec (Proofs.stdVec2 N ⟨2 * x - 1, by omega⟩)
+      let a2 := (Proofs.kaufmanS2 N (β / 2)).mulVec (Proofs.stdVec2 N ⟨2 * x, by omega⟩)
+      Proofs.kaufmanM2 N β * Proofs.matSx2 N x - Proofs.matSx2 N x * Proofs.kaufmanM2 N β =
+        (2 * Real.sinh (2 * betaStar β)) • (Proofs.rankOne a2 a1 - Proofs.rankOne a1 a2)) ∧
+    (∀ (N x : ℕ) (_ : 1 ≤ x) (_ : x ≤ N) (W R r0 rN : ℝ),
+      1 ≤ W → 0 < R →
+      ∀ (k : Fin (N + 1) → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
+        (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi) →
+        (∀ m : Fin (N + 1), (hm : m.val + 1 < N + 1) →
+          Real.pi / (3 * W * R) ≤ k ⟨m.val + 1, hm⟩ - k m) →
+        (∀ m : Fin (N + 1),
+          (Proofs.robinLaplacian N r0 rN).mulVec (w m) = (2 * Real.sin (k m / 2) ^ 2) • w m) →
+        (∀ m n : Fin (N + 1), dotProduct (w m) (w n) = if m = n then 1 else 0) →
+        (∀ m j : Fin (N + 1), |w m j| ≤ 2 / Real.sqrt (W * R)) →
+        (∀ (m j : Fin (N + 1)) (hj : 1 ≤ j.val),
+          |w m j - w m ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
+            2 * k m / Real.sqrt (W * R)) →
+        ∀ (j ℓ : ℕ) (v : Fin (N + 1) → ℝ),
+          Proofs.l2Norm ((Proofs.shellProj (Proofs.momShell R k ℓ) *
+            Proofs.reflStilde N w x * Proofs.shellProj (Proofs.momShell R k j)).mulVec v) ≤
+            270 * (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ) *
+              Proofs.l2Norm v) ∧
+    (∀ (N x : ℕ) (_ : 1 ≤ x) (_ : x ≤ N) (W R r0 rN C_K : ℝ),
+      1 ≤ W → 16 ≤ R → 0 ≤ C_K →
+      ∀ (k : Fin (N + 1) → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
+        (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi) →
+        (∀ m : Fin (N + 1), (hm : m.val + 1 < N + 1) →
+          Real.pi / (3 * W * R) ≤ k ⟨m.val + 1, hm⟩ - k m) →
+        (∀ m : Fin (N + 1),
+          (Proofs.robinLaplacian N r0 rN).mulVec (w m) = (2 * Real.sin (k m / 2) ^ 2) • w m) →
+        (∀ m n : Fin (N + 1), dotProduct (w m) (w n) = if m = n then 1 else 0) →
+        (∀ m j : Fin (N + 1), |w m j| ≤ 2 / Real.sqrt (W * R)) →
+        (∀ (m j : Fin (N + 1)) (hj : 1 ≤ j.val),
+          |w m j - w m ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
+            2 * k m / Real.sqrt (W * R)) →
+        ∀ (C K : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ),
+          C = (1 - K) * Proofs.reflStilde N w x →
+          (∀ m : ℕ, 1 ≤ m →
+            Proofs.hsNormSq (Proofs.matB1Pow N (betaR R) k ((m : ℝ) / 2) * K *
+              Proofs.matB1Pow N (betaR R) k ((m : ℝ) / 2)) ≤
+              C_K * (max (R / (m : ℝ)) 1) ^ (1 / 4 : ℝ) *
+                Real.exp (-(2 * kappaR R * (m : ℝ) / R))) →
+          ∀ (n : ℕ), 1 ≤ n →
+            let C_Cs := 1 + 2700 * Real.sqrt (2 * Real.exp 12 * C_K)
+            let P1low := Proofs.shellProj (Finset.univ.filter fun m : Fin (N + 1) =>
+              R * Proofs.modeGamma (betaR R) (k m) ≤ (9 / 5 : ℝ) * kappa)
+            (∀ (j : ℕ) (v : Fin (N + 1) → ℝ),
+              Proofs.l2Norm ((Proofs.matB1Pow N (betaR R) k ((n : ℝ) / 2) * C *
+                Proofs.shellProj (Proofs.momShell R k j)).mulVec v) ≤
+                C_Cs * ((max (R / (n : ℝ)) 1) ^ (1 / 8 : ℝ) + ((2 : ℝ) ^ j) ^ (1 / 8 : ℝ)) *
+                  Real.exp (-(kappaR R * (n : ℝ) / (2 * R))) * Proofs.l2Norm v) ∧
+            (∀ v : Fin (N + 1) → ℝ,
+              Proofs.l2Norm ((Proofs.matB1Pow N (betaR R) k ((n : ℝ) / 2) * C * P1low).mulVec v) ≤
+                (2 * C_Cs) * (max (R / (n : ℝ)) 1) ^ (1 / 8 : ℝ) *
+                  Real.exp (-(kappaR R * (n : ℝ) / (2 * R))) * Proofs.l2Norm v) ∧
+            (∀ v : Fin (N + 1) → ℝ,
+              Proofs.l2Norm ((Proofs.matB1Pow N (betaR R) k ((n : ℝ) / 2) * C *
+                Proofs.matH1NegQuarter N R k).mulVec v) ≤
+                (20 * C_Cs) * (max (R / (n : ℝ)) 1) ^ (1 / 8 : ℝ) *
+                  Real.exp (-(kappaR R * (n : ℝ) / (2 * R))) * Proofs.l2Norm v)) := by
   refine ⟨fun _ A B C S hA hB hAB hCA hAC hsum hSsq => ?_,
     fun N x r0 rN hx1 hxN => Proofs.robinLaplacian_comm_sgnMat N x r0 rN hx1 hxN,
     fun N x c s hx1 hxN => Proofs.matS1_comm_matSx N x c s hx1 hxN,
     fun j => ⟨Proofs.summable_dyadic_shell_weighted j, Proofs.dyadic_shell_weighted_sum_le j⟩,
-    fun j => ⟨Proofs.summable_dyadic_shell_unweighted j, Proofs.dyadic_shell_unweighted_sum_le j⟩⟩
-  have hsk := Proofs.skew_K hA hB hAB hCA hAC
-  have h1 := Proofs.exact_reflection_decomposition hA hB hAB hCA hAC hsum hSsq
-  have hsq : A * A + B * B = 1 := by
-    have hmul : (A + B) * (A + B) = 1 := by rw [hsum, hSsq]
-    have hexp : (A + B) * (A + B) = A * A + B * B + (A * B + B * A) := by
-      simp [Matrix.add_mul, Matrix.mul_add, add_assoc, add_left_comm, add_comm]
-    rw [hAB, add_zero] at hexp
-    rw [← hexp, hmul]
-  have h2 := Proofs.sq_C_eq_one_add_K_transpose_mul_K hA hB hsq hAB hCA hAC
-  exact ⟨hsk, h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, h2⟩
+    fun j => ⟨Proofs.summable_dyadic_shell_unweighted j, Proofs.dyadic_shell_unweighted_sum_le j⟩,
+    fun _ _ hx a => Proofs.spinOpX_conj_jwGammaTilde hx a,
+    fun _ _ hx1 hxN β => Proofs.kaufmanM2_comm_matSx2 hx1 hxN β,
+    fun _ _ hx1 hxN _ _ _ _ hW hR _ _ hk hk_step hw_eig hw_ortho hw_linf hw_diff j ℓ v =>
+      Proofs.reflStilde_shell_opNorm_le hx1 hxN hW hR hk hk_step hw_eig hw_ortho hw_linf hw_diff j ℓ v,
+    fun _ _ hx1 hxN _ _ _ _ _ hW hR hCK _ _ hk hk_step hw_eig hw_ortho hw_linf hw_diff C K hCK_rel hKhs n hn => ?_⟩
+  · have hsk := Proofs.skew_K hA hB hAB hCA hAC
+    have h1 := Proofs.exact_reflection_decomposition hA hB hAB hCA hAC hsum hSsq
+    have hsq : A * A + B * B = 1 := by
+      have hmul : (A + B) * (A + B) = 1 := by rw [hsum, hSsq]
+      have hexp : (A + B) * (A + B) = A * A + B * B + (A * B + B * A) := by
+        simp [Matrix.add_mul, Matrix.mul_add, add_assoc, add_left_comm, add_comm]
+      rw [hAB, add_zero] at hexp
+      rw [← hexp, hmul]
+    have h2 := Proofs.sq_C_eq_one_add_K_transpose_mul_K hA hB hsq hAB hCA hAC
+    exact ⟨hsk, h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, h2⟩
+  · have hBC := Proofs.reflC_BClow_opNorm_le hx1 hxN hW hR hCK hk hk_step hw_eig hw_ortho
+      hw_linf hw_diff C K hCK_rel hKhs hn
+    exact ⟨fun j v => Proofs.reflC_shell_opNorm_le hx1 hxN hW (by linarith) hCK hk hk_step
+      hw_eig hw_ortho hw_linf hw_diff C K hCK_rel hKhs hn j v, hBC.1, hBC.2⟩
 
 /-- **Lemma 2.6 (`str:pos`, Two-wall reflection sum and scalar dyadic / exponential tail sums).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
@@ -256,8 +411,10 @@ theorem lemma_2_6 :
    fun x hx => ⟨Proofs.summable_dyadic_H1_neg_quarter x, Proofs.dyadic_H1_neg_quarter_sum_le hx⟩,
    fun _ hx => ⟨Proofs.summable_exp_neg_mul_succ hx, Proofs.tsum_exp_neg_mul_succ_le hx⟩⟩
 
-/-- **Lemma 2.7 (`str:qultra`, Airy ODE, first negative zero, Dirichlet Picone bound,
-McCoy–Wu rescaling, Case 1 exponential-tail integral, and Case 2 integral 1D IMS identity).**
+/-- **Lemma 2.7 (`str:qultra`, 1D Robin-slice Airy variational lower bound (Case 1 and Case 2,
+for real `C¹` functions) and McCoy–Wu rescaling from the proof of Lemma 2.7(i)).**
+The Fock-space operator inequality `⟨u₁, (H₀ - u V_bulk) u₁⟩ ≥ μ + (λ₁ - o_u(1)) u^{2/3}` of
+Lemma 2.7(i) and parts (ii)–(iii) are omitted.
 UNCONDITIONAL (zero input structures, zero custom axioms). -/
 theorem lemma_2_7 :
     (∀ x : ℝ,
@@ -266,9 +423,10 @@ theorem lemma_2_7 :
       HasDerivAt (fun t => deriv airyAi t) (x * airyAi x) x) ∧
     ((3 / 2 : ℝ) ≤ airyFirstZero ∧ airyFirstZero ≤ 39 / 10 ∧ airyFirstZero < 4 ∧
       airyAi (-airyFirstZero) = 0 ∧
-      ∀ z : ℝ, 0 ≤ z → z < airyFirstZero → 0 < airyAi (-z)) ∧
+      (∀ x : ℝ, -airyFirstZero < x → 0 < airyAi x) ∧
+      (∀ x : ℝ, 0 < x → Proofs.airyAi' x < 0)) ∧
     (∀ (L : ℝ) (φ φ' : ℝ → ℝ),
-      0 < L → L ≤ airyFirstZero →
+      0 < L →
       (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
       φ 0 = 0 → φ L = 0 →
       ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
@@ -277,39 +435,27 @@ theorem lemma_2_7 :
     (∀ u : ℝ, 0 < u →
       let a_u := (2 * M0 * kappa * u) ^ (-(1 / 3 : ℝ))
       airyFirstZero / (kappa * a_u ^ 2) = lambda1 * u ^ (2 / 3 : ℝ)) ∧
-    (∀ α L b : ℝ, 4 ≤ α → L ≤ α ^ 2 / 2 →
-      let Φ : ℝ → ℝ := fun y => b * Real.exp (-(α * (y - L)))
-      (∫ y in Set.Ioi L, ((deriv Φ y) ^ 2 + (y - airyFirstZero) * (Φ y) ^ 2) =
-        (α / 2 + (L - airyFirstZero) / (2 * α) + 1 / (4 * α ^ 2)) * b ^ 2) ∧
-      (b ≠ 0 →
-        ∫ y in Set.Ioi L, ((deriv Φ y) ^ 2 + (y - airyFirstZero) * (Φ y) ^ 2) < α * b ^ 2)) ∧
-    (∀ (a b : ℝ) (η₁ η₁' η₂ η₂' φ φ' : ℝ → ℝ), a ≤ b →
-      (∀ x ∈ Set.Icc a b, η₁ x ^ 2 + η₂ x ^ 2 = 1) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt η₁ (η₁' x) x) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt η₂ (η₂' x) x) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt φ (φ' x) x) →
-      ContinuousOn η₁' (Set.Icc a b) →
-      ContinuousOn η₂' (Set.Icc a b) →
-      ContinuousOn φ' (Set.Icc a b) →
-      ∫ x in a..b, φ' x ^ 2 =
-        (∫ x in a..b, (η₁' x * φ x + η₁ x * φ' x) ^ 2) +
-        (∫ x in a..b, (η₂' x * φ x + η₂ x * φ' x) ^ 2) -
-        (∫ x in a..b, (η₁' x ^ 2 + η₂' x ^ 2) * φ x ^ 2)) := by
-  refine ⟨fun x => ⟨Proofs.summable_airyF x, Proofs.summable_airyG x, Proofs.airyAi_ode x⟩,
-    ⟨Proofs.airyFirstZero_ge_three_halves, Proofs.airyFirstZero_le_39_10,
-     Proofs.airyFirstZero_lt_four, Proofs.airyAi_neg_airyFirstZero,
-     fun _ hz0 hz1 => Proofs.airyAi_neg_pos_of_lt_airyFirstZero hz0 hz1⟩,
-    fun _ _ _ hL0 hLz hφ hφ0 hφL hc => Proofs.airy_dirichlet_picone_le hL0 hLz hφ hφ0 hφL hc,
-    fun _ hu => (Proofs.airy_rescaling_identities hu).2.2,
-    fun α L b hα hL => ?_,
-    fun _ _ _ _ _ _ _ _ hab hsum hη₁ hη₂ hφ hc1 hc2 hcφ =>
-      Proofs.ims_1d_integral_identity hab hsum hη₁ hη₂ hφ hc1 hc2 hcφ⟩
-  have hα0 : 0 < α := by linarith
-  have heq := Proofs.airy_case1_tail_integral_eq (L := L) (z1 := airyFirstZero) (b := b) hα0
-  have hcoeff := Proofs.airy_robin_case1_coeff_lt hα hL Proofs.airyFirstZero_pos
-  refine ⟨heq, fun hb => ?_⟩
-  rw [heq]
-  exact mul_lt_mul_of_pos_right hcoeff (sq_pos_of_ne_zero hb)
+    (∀ (α L : ℝ) (φ φ' : ℝ → ℝ), 4 ≤ α → 0 < L → L ≤ α ^ 2 / 2 →
+      (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
+      φ 0 = 0 →
+      ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
+      airyFirstZero * ∫ y in (0 : ℝ)..L, φ y ^ 2 ≤
+        (∫ y in (0 : ℝ)..L, (φ' y ^ 2 + y * φ y ^ 2)) + α * φ L ^ 2) ∧
+    (∀ (α L : ℝ) (φ φ' : ℝ → ℝ), 4 ≤ α → 0 < L →
+      (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
+      φ 0 = 0 →
+      ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
+      (airyFirstZero - (3 * Real.pi) ^ 2 * α ^ (-(4 : ℝ))) * ∫ y in (0 : ℝ)..L, φ y ^ 2 ≤
+        (∫ y in (0 : ℝ)..L, (φ' y ^ 2 + y * φ y ^ 2)) + α * φ L ^ 2) :=
+  ⟨fun x => ⟨Proofs.summable_airyF x, Proofs.summable_airyG x, Proofs.airyAi_ode x⟩,
+   ⟨Proofs.airyFirstZero_ge_three_halves, Proofs.airyFirstZero_le_39_10,
+    Proofs.airyFirstZero_lt_four, Proofs.airyAi_neg_airyFirstZero,
+    fun _ hx => Proofs.airyAi_pos_of_gt_neg_airyFirstZero hx,
+    fun _ hx => Proofs.airyAi'_neg_of_pos hx⟩,
+   fun _ _ _ hL0 hφ hφ0 hφL hc => Proofs.airy_dirichlet_picone_all hL0 hφ hφ0 hφL hc,
+   fun _ hu => (Proofs.airy_rescaling_identities hu).2.2,
+   fun _ _ _ _ hα hL0 hL hφ hφ0 hc => Proofs.airy_robin_case1_unconditional hα hL0 hL hφ hφ0 hc,
+   fun _ _ _ _ hα hL0 hφ hφ0 hc => Proofs.airy_robin_slice_lower_bound hα hL0 hφ hφ0 hc⟩
 
 /-- **Lemma 2.8 (`str:p4`, Scalar ray integral and block contraction factor).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
@@ -331,17 +477,21 @@ theorem lemma_2_8 :
 /-! ## Section 3: Uniform Wall-Pinning Bound -/
 
 /-- **Proposition 3.1 (`pin:main`, Uniform wall-pinning bound & padded tile-animal specialization).**
-Under `inp : WallPinningBridge` (published FKG / Griffiths II / GHS / `PartFour` Lem 5.4 /
-Edwards–Sokal inputs plus the finite-volume pinning interface), establishes:
-1. Finite-volume all-plus monotonicity under coupling and field increases (unconditional);
+Under `inp : WallPinningBridge`, establishes:
+1. Finite-volume all-plus monotonicity and infinite-volume `LatticeGibbs` Griffiths II monomial
+   monotonicity under coupling and field increases (unconditional);
 2. For a `2 D_W`-padded tile animal with `D_W = (2 / c) log(1 / u)` and `0 < u ≤ exp(-2 c)`
    (ensuring `D_W ≥ 4` and `u ≤ e^{-1}`), `pinRatioSq ≤ exp(C' M + C' u log(1/u) M (T₀+L₀) + C' u (log(1/u))² M)`. -/
 theorem proposition_3_1 (inp : WallPinningBridge) :
-    (∀ (n : ℕ) (β : ℝ) (J₁ J₂ : Matrix (Fin n) (Fin n) ℝ) (h₁ h₂ : Fin n → ℝ) (W : Finset (Fin n)),
-      0 ≤ β → IsFerromagnetic J₁ → (∀ i j, i ≠ j → J₁ i j ≤ J₂ i j) →
-      (∀ x, 0 ≤ h₁ x) → (∀ x, h₁ x ≤ h₂ x) →
-      isingExpect β J₁ h₁ (fun ω => if ∀ v ∈ W, ω v = true then 1 else 0) ≤
-      isingExpect β J₂ h₂ (fun ω => if ∀ v ∈ W, ω v = true then 1 else 0)) ∧
+    ((∀ (n : ℕ) (β : ℝ) (J₁ J₂ : Matrix (Fin n) (Fin n) ℝ) (h₁ h₂ : Fin n → ℝ) (W : Finset (Fin n)),
+        0 ≤ β → IsFerromagnetic J₁ → (∀ i j, i ≠ j → J₁ i j ≤ J₂ i j) →
+        (∀ x, 0 ≤ h₁ x) → (∀ x, h₁ x ≤ h₂ x) →
+        isingExpect β J₁ h₁ (fun ω => if ∀ v ∈ W, ω v = true then 1 else 0) ≤
+        isingExpect β J₂ h₂ (fun ω => if ∀ v ∈ W, ω v = true then 1 else 0)) ∧
+      (∀ (S : Type) [DecidableEq S] (J K : S → S → ℝ) (h k : S → ℝ) (b : Boundary) (A : Finset S),
+        Ferro J → Ferro K → (∀ x y, J x y ≤ K x y) →
+        (∀ x, 0 ≤ h x) → (∀ x, h x ≤ k x) →
+        LatticeGibbs.state J b h (monomial A) ≤ LatticeGibbs.state K b k (monomial A))) ∧
     (∃ C' > 0, ∀ u M K nW lW T0 L0 : ℝ,
       0 < u → u ≤ min (Real.exp (-1)) (Real.exp (-(2 * inp.c_pin))) →
       0 ≤ M → 0 ≤ T0 + L0 → 0 ≤ K → K ≤ 4 * M → 0 ≤ nW → nW ≤ 8 * M →
@@ -349,8 +499,9 @@ theorem proposition_3_1 (inp : WallPinningBridge) :
       inp.pinRatioSq u K nW lW (wallPadding inp.c_pin u) ≤
         Real.exp (C' * M + C' * u * Real.log (1 / u) * M * (T0 + L0) +
           C' * u * (Real.log (1 / u)) ^ 2 * M)) := by
-  refine ⟨fun _ _ _ _ _ _ W hβ hJ₁ hJle hh₁ hhle => by
-      convert Proofs.prob_all_plus_mono_griffiths hβ hJ₁ hJle hh₁ hhle W, ?_⟩
+  refine ⟨⟨fun _ _ _ _ _ _ W hβ hJ₁ hJle hh₁ hhle => by
+      convert Proofs.prob_all_plus_mono_griffiths hβ hJ₁ hJle hh₁ hhle W,
+      fun _ _ _ _ _ _ b A hJ hK hJK hh hk => state_monomial_mono hJ hK hJK hh hk b A⟩, ?_⟩
   let C' : ℝ := max (4 * Real.log 16)
     (max (3 * inp.C_pin + 6 * inp.C_pin / inp.c_pin)
       (16 * inp.C_pin / inp.c_pin + 32 * inp.C_pin / inp.c_pin ^ 2))
@@ -442,7 +593,7 @@ theorem proposition_4_2 (strip : NarrowStripBridge) (tube : ZigzagTubeBridge str
               tube.C_tub * u ^ (17 / 24 : ℝ) * ((N : ℝ) * slabHeight u))) := by
   refine ⟨fun _ _ _ _ hr0 hrle hlam hc => Proofs.tensor_product_zero_loss_gap hr0 hrle hlam hc, ?_⟩
   intro ε hε
-  obtain ⟨u₀, hu₀, hstrip⟩ := theorem_2_1 strip ε hε
+  obtain ⟨u₀, hu₀, hstrip⟩ := (theorem_2_1 strip).2 ε hε
   refine ⟨min u₀ 1, lt_min hu₀ zero_lt_one, fun u hu0 hu_le => ?_⟩
   have hu_u0 : u ≤ u₀ := le_trans hu_le (min_le_left _ _)
   have hu_1 : u ≤ 1 := le_trans hu_le (min_le_right _ _)
@@ -451,13 +602,19 @@ theorem proposition_4_2 (strip : NarrowStripBridge) (tube : ZigzagTubeBridge str
 
 /-! ## Section 5: Gauge Invariance and Uniform Box-to-Box Dual Decay -/
 
-/-- **Lemma 5.1 (`dua:gauge`, Constructive `ℤ₂`-cocycle box gauge and finite-volume Ising invariance).**
+/-- **Lemma 5.1 (`dua:gauge`, Constructive `ℤ₂`-cocycle box gauge and finite-volume Ising invariance
+with arbitrary outside-spin / boundary conditioning field `h`).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
 For every flat `ℤ₂`-cocycle `c : BoxCocycle M N` on `Fin (M + 1) × Fin (N + 1)`, constructs an
 explicit `±1`-valued gauge function `τ = boxGauge c` eliminating frustration on every horizontal
 and vertical edge, preserving the DRC equality condition on both horizontal and vertical edges,
-leaving the zero-field partition function of the nearest-neighbor Ising model with uniform edge
-weight `w` invariant, and multiplying every spin correlation by `∏_{p ∈ A} τ_p` (for all `β, w : ℝ`). -/
+leaving the zero-field partition function invariant and multiplying every spin correlation by
+`∏_{p ∈ A} τ_p`, AND for arbitrary external/boundary-conditioning field `h : V → ℝ` (such as the
+field induced by conditioned spins outside the box), proving exact partition-function equality
+`Z(J_frust, h) = Z(J_0, boxGaugeField c h)`, exact expectation pushforward
+`E_{J_frust, h}[F ∘ boxGaugeFlip c] = E_{J_0, boxGaugeField c h}[F]` (intertwining frustrated
+and unfrustrated interior DRC edge-agreement indicators identically), and spin-correlation gauge
+transformation `⟨σ_A⟩_{J_frust, h} = (∏_{p ∈ A} τ_p) ⟨σ_A⟩_{J_0, boxGaugeField c h}`. -/
 theorem lemma_5_1 (M N : ℕ) (c : Proofs.BoxCocycle M N) :
     (∀ i j, Proofs.boxGauge c i j * Proofs.boxGauge c i j = 1) ∧
     (∀ i (j : Fin N), Proofs.boxGauge c i j.castSucc * Proofs.boxGauge c i j.succ = c.epsV i j) ∧
@@ -478,7 +635,22 @@ theorem lemma_5_1 (M N : ℕ) (c : Proofs.BoxCocycle M N) :
       ∀ A : Finset (Fin (M + 1) × Fin (N + 1)),
         isingExpect β (Proofs.boxFrustratedCoupling c w) 0 (isingSpinProd A) =
           (∏ p ∈ A, Proofs.boxGauge c p.1 p.2) *
-            isingExpect β (Proofs.boxGridCoupling M N w) 0 (isingSpinProd A)) :=
+            isingExpect β (Proofs.boxGridCoupling M N w) 0 (isingSpinProd A)) ∧
+    (∀ (β w : ℝ) (h : Fin (M + 1) × Fin (N + 1) → ℝ),
+      isingPartition β (Proofs.boxFrustratedCoupling c w) h =
+        isingPartition β (Proofs.boxGridCoupling M N w) (Proofs.boxGaugeField c h) ∧
+      (∀ F : (Fin (M + 1) × Fin (N + 1) → Bool) → ℝ,
+        isingExpect β (Proofs.boxFrustratedCoupling c w) h (fun ω => F (Proofs.boxGaugeFlip c ω)) =
+          isingExpect β (Proofs.boxGridCoupling M N w) (Proofs.boxGaugeField c h) F) ∧
+      (∀ A : Finset (Fin (M + 1) × Fin (N + 1)),
+        isingExpect β (Proofs.boxFrustratedCoupling c w) h (isingSpinProd A) =
+          (∏ p ∈ A, Proofs.boxGauge c p.1 p.2) *
+            isingExpect β (Proofs.boxGridCoupling M N w) (Proofs.boxGaugeField c h)
+              (isingSpinProd A)) ∧
+      (∀ ω i j, Proofs.unfrustratedEdgeAgreeH (Proofs.boxGaugeFlip c ω) i j ↔
+        Proofs.frustratedEdgeAgreeH c ω i j) ∧
+      (∀ ω i j, Proofs.unfrustratedEdgeAgreeV (Proofs.boxGaugeFlip c ω) i j ↔
+        Proofs.frustratedEdgeAgreeV c ω i j)) :=
   ⟨Proofs.boxGauge_sq c, Proofs.boxGauge_vert c, Proofs.boxGauge_horiz c,
    fun i j _ _ => Proofs.gauge_eliminates_frustration_and_preserves_drc
      (Proofs.boxGauge_sq c i.castSucc j) (Proofs.boxGauge_sq c i.succ j)
@@ -486,24 +658,41 @@ theorem lemma_5_1 (M N : ℕ) (c : Proofs.BoxCocycle M N) :
    fun i j _ _ => Proofs.gauge_eliminates_frustration_and_preserves_drc
      (Proofs.boxGauge_sq c i j.castSucc) (Proofs.boxGauge_sq c i j.succ)
      (Proofs.boxGauge_vert c i j),
-   fun β w => ⟨Proofs.isingPartition_boxGauge c β w, fun A => Proofs.isingExpect_boxGauge c β w A⟩⟩
+   fun β w => ⟨Proofs.isingPartition_boxGauge c β w, fun A => Proofs.isingExpect_boxGauge c β w A⟩,
+   fun β w h => ⟨Proofs.isingPartition_boxGauge_field c β w h,
+     fun F => Proofs.isingExpect_boxGauge_pushforward c β w h F,
+     fun A => Proofs.isingExpect_boxGauge_field c β w h A,
+     fun ω i j => Proofs.unfrustratedEdgeAgreeH_boxGaugeFlip c ω i j,
+     fun ω i j => Proofs.unfrustratedEdgeAgreeV_boxGaugeFlip c ω i j⟩⟩
 
-/-- **Remark 5.2 (`dua:mixrem`, Cross-ratio monotonicity, Griffiths II & Kramers–Wannier duality).**
+/-- **Remark 5.2 (`dua:mixrem`, Cross-ratio monotonicity, finite- & infinite-volume Griffiths II,
+and Kramers–Wannier duality).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
 Establishes: (1) `(1 + x)/(1 - x)` is monotone in `x < 1`;
 (2) finite-volume Griffiths II coupling/field monotonicity;
-(3) exact Kramers–Wannier identity `sinh(2β) sinh(2β*) = 1`. -/
+(3) exact Kramers–Wannier identity `sinh(2β) sinh(2β*) = 1`;
+(4) infinite-volume `LatticeGibbs` Griffiths II monomial and two-point monotonicity
+    (`External/FoundationA/State.lean`). -/
 theorem remark_5_2 :
     (∀ x y : ℝ, x ≤ y → y < 1 → (1 + x) / (1 - x) ≤ (1 + y) / (1 - y)) ∧
     (∀ (n : ℕ) (β : ℝ) (J₁ J₂ : Matrix (Fin n) (Fin n) ℝ) (h₁ h₂ : Fin n → ℝ) (A : Finset (Fin n)),
       0 ≤ β → IsFerromagnetic J₁ → (∀ i j, i ≠ j → J₁ i j ≤ J₂ i j) →
       (∀ x, 0 ≤ h₁ x) → (∀ x, h₁ x ≤ h₂ x) →
       isingExpect β J₁ h₁ (isingSpinProd A) ≤ isingExpect β J₂ h₂ (isingSpinProd A)) ∧
-    (∀ β : ℝ, 0 < β → Real.sinh (2 * β) * Real.sinh (2 * betaStar β) = 1) :=
+    (∀ β : ℝ, 0 < β → Real.sinh (2 * β) * Real.sinh (2 * betaStar β) = 1) ∧
+    (∀ (S : Type) [DecidableEq S] (J K : S → S → ℝ) (h k : S → ℝ) (b : Boundary),
+      Ferro J → Ferro K → (∀ x y, J x y ≤ K x y) →
+      (∀ x, 0 ≤ h x) → (∀ x, h x ≤ k x) →
+      (∀ A : Finset S, LatticeGibbs.state J b h (monomial A) ≤ LatticeGibbs.state K b k (monomial A)) ∧
+      (∀ x y : S, LatticeGibbs.state J b h (fun σ => coord x σ * coord y σ) ≤
+        LatticeGibbs.state K b k (fun σ => coord x σ * coord y σ))) :=
   ⟨fun _ _ hxy hy => Proofs.cross_ratio_mono hxy hy,
    fun _ _ _ _ _ _ A hβ hJ₁ hJle hh₁ hhle =>
      isingExpect_isingSpinProd_mono hβ hJ₁ hJle hh₁ hhle A,
-   fun _ hβ => sinh_mul_sinh_betaStar hβ⟩
+   fun _ hβ => sinh_mul_sinh_betaStar hβ,
+   fun _ _ _ _ _ _ b hJ hK hJK hh hk =>
+     ⟨fun A => state_monomial_mono hJ hK hJK hh hk b A,
+      fun x y => griffiths_twoPt_mono hJ hK hJK hh hk b x y⟩⟩
 
 /-- **Theorem 5.3 (`dua:box`, Uniform box-to-box dual DRC decay).**
 Under `inp : DualDecayBridge` (published `KST23`, `Lebowitz`, `WMTB`, `PartFour` Thm 5.1 & Lem 5.4
@@ -538,11 +727,12 @@ theorem remark_5_4 (inp : DualDecayBridge) :
 
 /-! ## Section 6: Small-Pocket GHS Bound, Family 1 Elimination, and Main Theorem 1.1 -/
 
-/-- **Lemma 6.1 (`dec:ghs`, Global GHS small-pocket area bound core).**
+/-- **Lemma 6.1 (`dec:ghs`, Global finite- & infinite-volume GHS small-pocket area bound core).**
 UNCONDITIONAL (zero input structures, zero custom axioms).
 Proves: (1) finite-volume GHS concavity bound `⟨σ_v⟩_{β,J,r} ≤ β r ∑_w Cov_{β,J,0}(σ_v, σ_w)`;
 (2) differential-inequality exponential area bound `exp(2 g(h)) ≤ exp(-2 a h)`;
-(3) exact scaling exponent identity converting `R^{-1/8} · u R^{-15/8}` to `M₀ u / (2 R²)`. -/
+(3) exact scaling exponent identity converting `R^{-1/8} · u R^{-15/8}` to `M₀ u / (2 R²)`;
+(4) infinite-volume `LatticeGibbs` GHS magnetization increment bound (`External/FoundationA/State.lean`). -/
 theorem lemma_6_1 :
     (∀ (n : ℕ) (β : ℝ) (J : Matrix (Fin n) (Fin n) ℝ) (r : ℝ) (v : Fin n),
       0 ≤ β → IsFerromagnetic J → 0 ≤ r →
@@ -553,10 +743,19 @@ theorem lemma_6_1 :
       Real.exp (2 * g h) ≤ Real.exp (-2 * a * h)) ∧
     (∀ M0v u R S_card : ℝ, 0 < R → 0 ≤ M0v → 0 ≤ u → 0 ≤ S_card →
       Real.exp (-2 * ((1 / 2 : ℝ) * M0v * R ^ (-(1 / 8 : ℝ)) * S_card) *
-        (u * R ^ (-(15 / 8 : ℝ)))) ≤ Real.exp (-(M0v * u / (2 * R ^ 2)) * S_card)) :=
+        (u * R ^ (-(15 / 8 : ℝ)))) ≤ Real.exp (-(M0v * u / (2 * R ^ 2)) * S_card)) ∧
+    (∀ (S : Type) [DecidableEq S] (J : S → S → ℝ) (h : S → ℝ) (x : S) (t : ℝ),
+      Ferro J → (∀ v, 0 ≤ h v) → 0 ≤ t →
+      Summable (fun y => LatticeGibbs.cov (LatticeGibbs.state J .plus h) (coord x) (coord y)) →
+      0 ≤ LatticeGibbs.state J .plus (fun v => h v + t) (coord x) -
+            LatticeGibbs.state J .plus h (coord x) ∧
+      LatticeGibbs.state J .plus (fun v => h v + t) (coord x) -
+            LatticeGibbs.state J .plus h (coord x) ≤
+        t * ∑' y, LatticeGibbs.cov (LatticeGibbs.state J .plus h) (coord x) (coord y)) :=
   ⟨fun _ _ _ _ v hβ hJ hr => Proofs.pocket_magnetization_le_ghs hβ hJ hr v,
    fun _ _ _ hh hg0 hd => Proofs.small_pocket_area_bound_of_deriv hh hg0 hd,
-   fun _ _ _ _ hR hM0 hu hS => Proofs.small_pocket_exponent_eq hR hM0 hu hS⟩
+   fun _ _ _ _ hR hM0 hu hS => Proofs.small_pocket_exponent_eq hR hM0 hu hS,
+   fun _ _ _ _ x _ hJ hh ht hs => ghs_mag_deriv_bound hJ hh x ht hs⟩
 
 /-- **Proposition 6.2 (`dec:fam1`, Exponential elimination of Family 1).**
 Under `inp : DecompositionBridge` (published `Aizenman82`/`ADCS`, `GHS`, `GriffithsII`,

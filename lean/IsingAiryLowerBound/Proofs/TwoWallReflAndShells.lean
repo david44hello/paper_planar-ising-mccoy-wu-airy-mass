@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # Two-Wall Reflection Sum, Rank-2 `[S₁, Sₓ]`, Dyadic Shell Sums, and Exponential Series
 
-Proves four self-contained analytic/algebraic ingredients of Paper 261-P:
+Proves four self-contained analytic/algebraic ingredients of the paper:
 1. Exact two-wall reflection sum `∑_{x=1}^N (sgn_x(j₁) sgn_x(j₂) - 1) = -2 |j₂ - j₁|` (Lemma 2.6(iii)).
 2. Exact rank-2 commutator `[S₁, Sₓ] = [Sₓ, S₁⁻¹] = 2s (|e_{2x}⟩⟨e_{2x-1}| - |e_{2x-1}⟩⟨e_{2x}|)` (Lemma 2.5(ii), eq. `str:Mcomm`).
 3. Exact dyadic momentum-shell geometric sum bounds yielding eqs. `str:Cshell`–`str:BClow` (Lemma 2.5(iii)).
@@ -194,7 +194,7 @@ theorem matS1_mul_matS1Inv (N : ℕ) {c s : ℝ} (hcs : c ^ 2 - s ^ 2 = 1) :
           rw [if_neg hpE, if_neg (Ne.symm hjp), if_neg (by rw [hpp]; exact Ne.symm hij)]
         rw [h3, h4, if_neg hij]; ring
 
-/-- Exact rank-2 commutator `[S₁, 𝒮ₓ]` (Paper 261-P Lemma 2.5(ii), eq. `str:Mcomm`):
+/-- Exact rank-2 commutator `[S₁, 𝒮ₓ]` (the paper's Lemma 2.5(ii), eq. `str:Mcomm`):
 `S₁ 𝒮ₓ - 𝒮ₓ S₁ = 2s (|e_{2x}⟩⟨e_{2x-1}| - |e_{2x-1}⟩⟨e_{2x}|)`. -/
 theorem matS1_comm_matSx (N x : ℕ) (c s : ℝ) (hx1 : 1 ≤ x) (hxN : x ≤ N) :
     matS1 N c s * matSx N x - matSx N x * matS1 N c s =
@@ -321,7 +321,7 @@ theorem summable_dyadic_shell_weighted (j : ℕ) :
     exact (summable_geometric_of_lt_one (by positivity) hr1).mul_left _
   exact (summable_nat_add_iff j).mp hsum_tail
 
-/-- Dyadic momentum-shell sum bound (Paper 261-P Lemma 2.5(iii), eq. `str:Cshell`):
+/-- Dyadic momentum-shell sum bound (the paper's Lemma 2.5(iii), eq. `str:Cshell`):
 `∑_{ℓ=0}^∞ (2^ℓ)^{1/8} (min(2^j, 2^ℓ) / max(2^j, 2^ℓ))^{1/2} ≤ 10 · (2^j)^{1/8}`. -/
 theorem dyadic_shell_weighted_sum_le (j : ℕ) :
     ∑' ℓ : ℕ, ((2 : ℝ) ^ ℓ) ^ (1 / 8 : ℝ) *

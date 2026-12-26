@@ -14,7 +14,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # Continuum FKG Association Upgrade & Theorem 1.1 Asymptotic Assembly (Section 6.2)
 
-Proves the complete continuum-end deduction of Paper 261-P Section 6.2 (Proof of Theorem 1.1):
+Proves the complete continuum-end deduction of the paper's Section 6.2 (Proof of Theorem 1.1):
 1. **Self-contained FKG association cancellation:**
    From `Cov(Θ(L + F), τ_t(L - F)) ≥ 0` and `Cov(Θ(L - F), τ_t(L + F)) ≥ 0` (by bilinearity),
    adding both inequalities cancels the cross terms identically and yields

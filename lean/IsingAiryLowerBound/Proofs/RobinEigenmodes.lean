@@ -4,6 +4,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Topology.Order.IntermediateValue
 public import IsingAiryLowerBound.Proofs.RobinLaplacian
 public import IsingAiryLowerBound.Proofs.FreeFermionSpectrum
@@ -14,7 +16,7 @@ public import IsingAiryLowerBound.Proofs.FreeFermionSpectrum
 # Exact Discrete Robin Laplacian Eigenmodes and Quantization (Lemma 2.2(ii))
 
 Completes the finite-`N` spectral theory of the Robin Laplacian `L_N = robinLaplacian N (1 - ρ₀) (1 - ρ_N)`
-from Paper 261-P Lemma 2.2(ii) without any assumed range or eigenvector hypothesis:
+from the paper's Lemma 2.2(ii) without any assumed range or eigenvector hypothesis:
 
 1. **Exact eigenvector equation (`robinLaplacian_mulVec_sin`):**
    Whenever `k ∈ (0, π)` and `θ₀` satisfy the boundary conditions
@@ -592,5 +594,601 @@ theorem robin_quantization_and_eigenvector_bounds {N : ℕ} {ρ0 ρN W R : ℝ}
     have hdiff := hbd.2.2 j.val hj
     rw [abs_of_pos h0] at hdiff
     exact hdiff
+
+/-! ### Physical `β = β_c + 1 / R` Robin Bounds, Exact `π / (3 W R)` Spacing, Orthonormality & Completeness -/
+
+/-- Symmetry of the tridiagonal Robin Laplacian `robinLaplacian N r0 rN`. -/
+theorem robinLaplacian_isSymm (N : ℕ) (r0 rN : ℝ) : (robinLaplacian N r0 rN).IsSymm := by
+  ext i j
+  unfold robinLaplacian
+  simp only [Matrix.transpose_apply, Matrix.of_apply]
+  by_cases hij : i = j
+  · subst hij; simp
+  · have hji : j ≠ i := Ne.symm hij
+    rw [if_neg hij, if_neg hji]
+    by_cases h1 : i.val + 1 = j.val ∨ j.val + 1 = i.val
+    · have h2 : j.val + 1 = i.val ∨ i.val + 1 = j.val := h1.symm
+      rw [if_pos h1, if_pos h2]
+    · have h2 : ¬(j.val + 1 = i.val ∨ i.val + 1 = j.val) := fun h => h1 h.symm
+      rw [if_neg h1, if_neg h2]
+
+/-- Exact simplification `ρ_N = (cosh(2β) - 1)(cosh(2β^*) - 1) = exp(-2β) * tanh β` for `β > 0`. -/
+theorem rhoN_eq_exp_neg_two_mul_tanh {β : ℝ} (hβ : 0 < β) :
+    (Real.cosh (2 * β) - 1) * (Real.cosh (2 * betaStar β) - 1) =
+      Real.exp (-(2 * β)) * Real.tanh β := by
+  have hsh : 0 < Real.sinh β := Real.sinh_pos_iff.mpr hβ
+  have hch : 0 < Real.cosh β := Real.cosh_pos β
+  have hsh2 : 0 < Real.sinh (2 * β) := Real.sinh_pos_iff.mpr (by linarith)
+  have hc_eq : Real.cosh (2 * betaStar β) = Real.cosh (2 * β) / Real.sinh (2 * β) := by
+    have hratio : 0 < Real.cosh β / Real.sinh β := div_pos hch hsh
+    have hexp : Real.exp (2 * betaStar β) = Real.cosh β / Real.sinh β := by
+      unfold betaStar
+      rw [show 2 * ((1 / 2 : ℝ) * Real.log (Real.cosh β / Real.sinh β)) =
+        Real.log (Real.cosh β / Real.sinh β) by ring]
+      exact Real.exp_log hratio
+    rw [Real.cosh_eq, Real.exp_neg, hexp, inv_div, Real.cosh_two_mul, Real.sinh_two_mul]
+    field_simp [hsh.ne', hch.ne']
+  rw [hc_eq, Real.tanh_eq_sinh_div_cosh]
+  have hC1 : Real.cosh (2 * β) - 1 = 2 * Real.sinh β ^ 2 := by
+    have hcs := Real.cosh_sq_sub_sinh_sq β
+    rw [Real.cosh_two_mul]; linarith
+  have hS2 : Real.sinh (2 * β) = 2 * Real.sinh β * Real.cosh β := Real.sinh_two_mul β
+  have hCS : Real.cosh (2 * β) - Real.sinh (2 * β) = Real.exp (-(2 * β)) := by
+    rw [Real.cosh_eq, Real.sinh_eq]; ring
+  field_simp [hsh2.ne', hch.ne']
+  rw [hC1, hS2]
+  have hdiff : Real.cosh (2 * β) - 2 * Real.sinh β * Real.cosh β = Real.exp (-(2 * β)) := by
+    rw [← hS2]; exact hCS
+  rw [hdiff]; ring
+
+/-- Uniform upper bound `1 / (1 - ρ_N) < 2` for every `β > β_c`. -/
+theorem inv_rN_lt_two {β : ℝ} (hβ : betaC < β) :
+    let ρN := (Real.cosh (2 * β) - 1) * (Real.cosh (2 * betaStar β) - 1)
+    1 / (1 - ρN) < 2 := by
+  intro ρN
+  have hβ0 : 0 < β := lt_trans betaC_pos hβ
+  have hρN_eq : ρN = Real.exp (-(2 * β)) * Real.tanh β := rhoN_eq_exp_neg_two_mul_tanh hβ0
+  have hexp_lt : Real.exp (-(2 * β)) < Real.sqrt 2 - 1 := by
+    rw [← exp_neg_two_betaC]
+    exact Real.exp_lt_exp.mpr (by linarith)
+  have hsq2_lt : Real.sqrt 2 < 3 / 2 := by
+    have h1 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have h2 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+    nlinarith
+  have htanh_lt : Real.tanh β < 1 := by
+    rw [Real.tanh_eq_sinh_div_cosh, div_lt_one (Real.cosh_pos β)]
+    rw [Real.sinh_eq, Real.cosh_eq]
+    have : 0 < Real.exp (-β) := Real.exp_pos _
+    linarith
+  have htanh_pos : 0 < Real.tanh β := by
+    rw [Real.tanh_eq_sinh_div_cosh]
+    exact div_pos (Real.sinh_pos_iff.mpr hβ0) (Real.cosh_pos β)
+  have hρN_lt : ρN < 1 / 2 := by
+    rw [hρN_eq]
+    have hexp_pos : 0 < Real.exp (-(2 * β)) := Real.exp_pos _
+    calc Real.exp (-(2 * β)) * Real.tanh β
+        < Real.exp (-(2 * β)) * 1 := mul_lt_mul_of_pos_left htanh_lt hexp_pos
+      _ = Real.exp (-(2 * β)) := mul_one _
+      _ < Real.sqrt 2 - 1 := hexp_lt
+      _ < 1 / 2 := by linarith
+  rw [div_lt_iff₀ (by linarith)]
+  linarith
+
+/-- Convexity lower bound on `exp(2β) tanh β` for `β ≥ β_c`:
+`exp(2 (β_c + t)) * tanh (β_c + t) ≥ 1 + 4 t` for all `t ≥ 0`, giving
+`1 / (1 - ρ_0(β_c + 1/R)) ≤ R / 4 + 1` for EVERY `R > 0`. -/
+theorem inv_r0_le_R_div_four_add_one {R : ℝ} (hR : 0 < R) :
+    let β := betaR R
+    let ρ0 := (Real.cosh (2 * β) + 1) * (Real.cosh (2 * betaStar β) - 1)
+    1 / (1 - ρ0) ≤ R / 4 + 1 := by
+  intro β ρ0
+  have hβ_gt : betaC < β := by unfold β betaR; linarith [one_div_pos.mpr hR]
+  have hβ0 : 0 < β := lt_trans betaC_pos hβ_gt
+  have hρ0_eq : ρ0 = Real.exp (-(2 * β)) * (Real.cosh β / Real.sinh β) :=
+    rho0_eq_exp_neg_two_mul_coth hβ0
+  have htanh_d : ∀ t : ℝ, HasDerivAt Real.tanh (1 / Real.cosh t ^ 2) t := fun t => by
+    have hfun : Real.tanh = fun x => Real.sinh x / Real.cosh x := funext Real.tanh_eq_sinh_div_cosh
+    rw [hfun]
+    have hch : Real.cosh t ≠ 0 := (Real.cosh_pos t).ne'
+    refine ((Real.hasDerivAt_sinh t).div (Real.hasDerivAt_cosh t) hch).congr_deriv ?_
+    have hcs := Real.cosh_sq_sub_sinh_sq t
+    field_simp [hch]
+    linarith
+  let g : ℝ → ℝ := fun t => Real.exp (2 * t) * Real.tanh t - 1 - 4 * (t - betaC)
+  let g' : ℝ → ℝ := fun t => Real.exp (2 * t) * (2 * Real.tanh t + 1 / Real.cosh t ^ 2) - 4
+  let g'' : ℝ → ℝ := fun t =>
+    2 * Real.exp (2 * t) * (2 * Real.tanh t + (2 - Real.tanh t) / Real.cosh t ^ 2)
+  have hg_d : ∀ t : ℝ, HasDerivAt g (g' t) t := fun t => by
+    have he : HasDerivAt (fun x : ℝ => Real.exp (2 * x)) (2 * Real.exp (2 * t)) t := by
+      have h1 : HasDerivAt (fun x : ℝ => 2 * x) 2 t := by simpa [mul_one] using (hasDerivAt_id t).const_mul 2
+      refine ((Real.hasDerivAt_exp (2 * t)).comp t h1).congr_deriv ?_; ring
+    have hlin : HasDerivAt (fun x : ℝ => 4 * (x - betaC)) 4 t := by
+      simpa [mul_one] using ((hasDerivAt_id t).sub_const betaC).const_mul 4
+    refine (((he.mul (htanh_d t)).sub_const 1).sub hlin).congr_deriv ?_
+    dsimp only [g']; ring
+  have hg'_d : ∀ t : ℝ, HasDerivAt g' (g'' t) t := fun t => by
+    have he : HasDerivAt (fun x : ℝ => Real.exp (2 * x)) (2 * Real.exp (2 * t)) t := by
+      have h1 : HasDerivAt (fun x : ℝ => 2 * x) 2 t := by simpa [mul_one] using (hasDerivAt_id t).const_mul 2
+      refine ((Real.hasDerivAt_exp (2 * t)).comp t h1).congr_deriv ?_; ring
+    have hch : Real.cosh t ≠ 0 := (Real.cosh_pos t).ne'
+    have hsec : HasDerivAt (fun x : ℝ => 1 / Real.cosh x ^ 2)
+        (-(2 * Real.sinh t / Real.cosh t ^ 3)) t := by
+      have hsq : HasDerivAt (fun x : ℝ => Real.cosh x ^ 2) (2 * Real.cosh t * Real.sinh t) t := by
+        refine ((Real.hasDerivAt_cosh t).pow 2).congr_deriv ?_; ring
+      have hinv := (hasDerivAt_const t (1 : ℝ)).div hsq (pow_ne_zero 2 hch)
+      refine hinv.congr_deriv ?_
+      field_simp [hch]; ring
+    have hinner := ((htanh_d t).const_mul 2).add hsec
+    refine ((he.mul hinner).sub_const 4).congr_deriv ?_
+    dsimp only [g'', Pi.add_apply]
+    rw [Real.tanh_eq_sinh_div_cosh]
+    field_simp [hch]
+    ring
+  have hg''_nn : ∀ t : ℝ, 0 ≤ t → 0 ≤ g'' t := fun t ht => by
+    dsimp only [g'']
+    have htanh_nn : 0 ≤ Real.tanh t := by
+      rw [Real.tanh_eq_sinh_div_cosh]
+      exact div_nonneg (Real.sinh_nonneg_iff.mpr ht) (Real.cosh_pos t).le
+    have htanh_lt1 : Real.tanh t < 1 := by
+      rw [Real.tanh_eq_sinh_div_cosh, div_lt_one (Real.cosh_pos t)]
+      rw [Real.sinh_eq, Real.cosh_eq]
+      linarith [Real.exp_pos (-t)]
+    have hch_pos : 0 < Real.cosh t ^ 2 := sq_pos_of_pos (Real.cosh_pos t)
+    have h1 : 0 < (2 - Real.tanh t) / Real.cosh t ^ 2 := div_pos (by linarith) hch_pos
+    have h2 : 0 < Real.exp (2 * t) := Real.exp_pos _
+    positivity
+  have hg'_betaC : g' betaC = 0 := by
+    dsimp only [g']
+    have h2ch : 2 * Real.cosh betaC ^ 2 = Real.exp (2 * betaC) := by
+      have h1 := Real.cosh_two_mul betaC
+      have h2 := Real.cosh_sq_sub_sinh_sq betaC
+      rw [cosh_two_betaC] at h1
+      rw [exp_two_betaC]
+      linarith
+    have hch_ne : Real.cosh betaC ^ 2 ≠ 0 := pow_ne_zero 2 (Real.cosh_pos betaC).ne'
+    have hsec_eq : Real.exp (2 * betaC) * (1 / Real.cosh betaC ^ 2) = 2 := by
+      rw [← h2ch]; field_simp [hch_ne]
+    calc Real.exp (2 * betaC) * (2 * Real.tanh betaC + 1 / Real.cosh betaC ^ 2) - 4
+        = 2 * (Real.exp (2 * betaC) * Real.tanh betaC) +
+            Real.exp (2 * betaC) * (1 / Real.cosh betaC ^ 2) - 4 := by ring
+      _ = 2 * 1 + 2 - 4 := by rw [exp_two_betaC_mul_tanh, hsec_eq]
+      _ = 0 := by norm_num
+  have hg'_mono : MonotoneOn g' (Set.Icc betaC β) :=
+    monotoneOn_of_deriv_nonneg (convex_Icc betaC β)
+      (fun t _ => (hg'_d t).continuousAt.continuousWithinAt)
+      (fun t _ => (hg'_d t).differentiableAt.differentiableWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        rw [(hg'_d t).deriv]
+        exact hg''_nn t (by linarith [betaC_pos, ht.1]))
+  have hg_mono : MonotoneOn g (Set.Icc betaC β) :=
+    monotoneOn_of_deriv_nonneg (convex_Icc betaC β)
+      (fun t _ => (hg_d t).continuousAt.continuousWithinAt)
+      (fun t _ => (hg_d t).differentiableAt.differentiableWithinAt)
+      (fun t ht => by
+        rw [interior_Icc] at ht
+        rw [(hg_d t).deriv]
+        have := hg'_mono ⟨le_rfl, hβ_gt.le⟩ ⟨ht.1.le, ht.2.le⟩ ht.1.le
+        linarith [hg'_betaC])
+  have hg_ge : 0 ≤ g β := by
+    have h0 : g betaC = 0 := by dsimp only [g]; rw [exp_two_betaC_mul_tanh]; ring
+    have := hg_mono ⟨le_rfl, hβ_gt.le⟩ ⟨hβ_gt.le, le_rfl⟩ hβ_gt.le
+    linarith
+  have hf_ge : 1 + 4 / R ≤ Real.exp (2 * β) * Real.tanh β := by
+    dsimp only [g] at hg_ge
+    have hsub : β - betaC = 1 / R := by dsimp only [β, betaR]; ring
+    have h4 : 4 * (1 / R) = 4 / R := by ring
+    rw [hsub, h4] at hg_ge
+    linarith
+  have hprod_eq : Real.exp (2 * β) * Real.tanh β * ρ0 = 1 := by
+    rw [hρ0_eq, Real.tanh_eq_sinh_div_cosh]
+    have hsh : Real.sinh β ≠ 0 := (Real.sinh_pos_iff.mpr hβ0).ne'
+    have hch : Real.cosh β ≠ 0 := (Real.cosh_pos β).ne'
+    have hexp : Real.exp (2 * β) * Real.exp (-(2 * β)) = 1 := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    calc Real.exp (2 * β) * (Real.sinh β / Real.cosh β) *
+          (Real.exp (-(2 * β)) * (Real.cosh β / Real.sinh β))
+        = (Real.exp (2 * β) * Real.exp (-(2 * β))) *
+          ((Real.sinh β / Real.cosh β) * (Real.cosh β / Real.sinh β)) := by ring
+      _ = 1 * 1 := by rw [hexp]; field_simp [hsh, hch]
+      _ = 1 := one_mul 1
+  have h1mρ0 : 0 < 1 - ρ0 := by
+    have hb := robin_boundary_params_pos hβ_gt
+    linarith [hb.2.2]
+  have hρ0_pos : 0 < ρ0 := by
+    have hb := robin_boundary_params_pos hβ_gt
+    linarith [hb.1, hb.2.1]
+  have h1_le : (1 + 4 / R) * ρ0 ≤ 1 := by
+    calc (1 + 4 / R) * ρ0
+        ≤ (Real.exp (2 * β) * Real.tanh β) * ρ0 := mul_le_mul_of_nonneg_right hf_ge hρ0_pos.le
+      _ = 1 := hprod_eq
+  rw [div_le_iff₀ h1mρ0]
+  have hmul : (R + 4) * ρ0 ≤ R := by
+    have := mul_le_mul_of_nonneg_left h1_le hR.le
+    have hlhs : R * ((1 + 4 / R) * ρ0) = (R + 4) * ρ0 := by field_simp [hR.ne']
+    linarith
+  nlinarith
+
+/-- **Full Lemma 2.2(ii) physical specialization:**
+For ALL `W ≥ 1`, ALL `R ≥ 6`, and ALL `N : ℕ` with `|(N : ℝ) - 2 W R| ≤ 1`, at `β = β_c + 1 / R`:
+1. Exact printed spacing `k (m + 1) - k m ≥ π / (3 W R)` (and `k 1 ≥ π / (2 N)`, `π - k (N + 1) ≥ π / (2 N)`);
+2. Exact orthonormal basis `w : Fin (N + 1) → Fin (N + 1) → ℝ` of `robinLaplacian N (1 - ρ0) (1 - ρN)`
+   with eigenvalues `2 sin²(k_{m+1} / 2)` (`dotProduct (w m) (w m') = δ_{m,m'}`, completeness
+   `v = ∑ m, (w m ⬝ᵥ v) • w m`), and uniform bounds `|w m j| ≤ 2 / √(W R)` and
+   `|w m j - w m (j - 1)| ≤ 2 k_{m+1} / √(W R)`. -/
+theorem robin_physical_exact_spacing_and_basis {N : ℕ} {W R : ℝ}
+    (hW : 1 ≤ W) (hR : 6 ≤ R) (hN_approx : |(N : ℝ) - 2 * W * R| ≤ 1) :
+    let β := betaR R
+    let C := Real.cosh (2 * β)
+    let c := Real.cosh (2 * betaStar β)
+    let ρ0 := (C + 1) * (c - 1)
+    let ρN := (C - 1) * (c - 1)
+    let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + robinPhase ρ0 k + robinPhase ρN k
+    ∃ (k : ℕ → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
+      (∀ m, 1 ≤ m → m ≤ N + 1 →
+        0 < k m ∧ k m < Real.pi ∧ Φ (k m) = (m : ℝ) * Real.pi ∧
+        (m : ℝ) * Real.pi / (2 * (N : ℝ)) ≤ k m ∧
+        k m ≤ Real.pi - Real.pi / (2 * (N : ℝ))) ∧
+      (∀ m, 1 ≤ m → m ≤ N → Real.pi / (3 * W * R) ≤ k (m + 1) - k m) ∧
+      (∀ m : Fin (N + 1),
+        (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+          (2 * Real.sin (k (m.val + 1) / 2) ^ 2) • w m) ∧
+      (∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0) ∧
+      (∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m) ∧
+      (∀ (m j : Fin (N + 1)), |w m j| ≤ 2 / Real.sqrt (W * R)) ∧
+      (∀ (m j : Fin (N + 1)) (hj : 1 ≤ j.val),
+        |w m j - w m ⟨j.val - 1, by omega⟩| ≤ 2 * k (m.val + 1) / Real.sqrt (W * R)) := by
+  intro β C c ρ0 ρN Φ
+  have hRpos : 0 < R := by linarith
+  have hβ_gt : betaC < β := by unfold β betaR; linarith [one_div_pos.mpr hRpos]
+  have hWR : 4 ≤ W * R := by nlinarith
+  have hN_ge_real : 2 * W * R - 1 ≤ (N : ℝ) := by linarith [(abs_le.mp hN_approx).1]
+  have hN_le_real : (N : ℝ) ≤ 2 * W * R + 1 := by linarith [(abs_le.mp hN_approx).2]
+  have hN3 : 3 ≤ N := by
+    have : (3 : ℝ) ≤ (N : ℝ) := by nlinarith
+    exact_mod_cast this
+  obtain ⟨hρN_pos, hρ_lt, hρ0_lt1⟩ := robin_boundary_params_pos hβ_gt
+  have hρ0_pos : 0 < ρ0 := lt_trans hρN_pos hρ_lt
+  have hρN_lt1 : ρN < 1 := lt_trans hρ_lt hρ0_lt1
+  have hr0_ub : 1 / (1 - ρ0) ≤ R / 4 + 1 := inv_r0_le_R_div_four_add_one hRpos
+  have hrN_ub : 1 / (1 - ρN) < 2 := inv_rN_lt_two hβ_gt
+  have hN_large : 1 / (1 - ρ0) + 1 / (1 - ρN) ≤ (N : ℝ) := by nlinarith
+  have hΦ_slope_3WR : (N : ℝ) + 1 / (1 - ρ0) + 1 / (1 - ρN) ≤ 3 * W * R := by nlinarith
+  obtain ⟨k, hk_spec, hk_sp2N, hv_ex⟩ :=
+    robin_quantization_and_eigenvector_bounds hN3 hρN_pos hρ_lt hρ0_lt1 hN_large hWR hN_approx
+  -- Stronger `3 W R` slope bound on `Φ`
+  have hΦ_cont : ContinuousOn Φ (Set.Icc 0 Real.pi) :=
+    ((continuous_id.mul continuous_const).continuousOn.add
+      (continuousOn_robinPhase hρ0_pos hρ0_lt1)).add (continuousOn_robinPhase hρN_pos hρN_lt1)
+  let Φ' : ℝ → ℝ := fun x =>
+    (N : ℝ) +
+    (1 - ρ0 * Real.cos x) / (1 - 2 * ρ0 * Real.cos x + ρ0 ^ 2) +
+    (1 - ρN * Real.cos x) / (1 - 2 * ρN * Real.cos x + ρN ^ 2)
+  have hΦ_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) Real.pi, HasDerivAt Φ (Φ' x) x := fun x hx => by
+    have h1 : HasDerivAt (fun t => t * (N : ℝ)) (N : ℝ) x := by
+      simpa [one_mul] using (hasDerivAt_id x).mul_const (N : ℝ)
+    exact (h1.add (hasDerivAt_robinPhase hρ0_pos hρ0_lt1 hx.1 hx.2)).add
+      (hasDerivAt_robinPhase hρN_pos hρN_lt1 hx.1 hx.2)
+  have hΦ'_le : ∀ x ∈ Set.Ioo (0 : ℝ) Real.pi, Φ' x ≤ 3 * W * R := fun x _ => by
+    have b0 := (robin_phase_deriv_bounds hρ0_pos hρ0_lt1 (k := x)).2
+    have bN := (robin_phase_deriv_bounds hρN_pos hρN_lt1 (k := x)).2
+    dsimp only [Φ']; linarith
+  have hk_sp3WR : ∀ m, 1 ≤ m → m ≤ N → Real.pi / (3 * W * R) ≤ k (m + 1) - k m := by
+    intro m hm1 hmN
+    obtain ⟨h1a, h1b, h1e, _, _⟩ := hk_spec m hm1 (by omega)
+    obtain ⟨h2a, h2b, h2e, _, _⟩ := hk_spec (m + 1) (by omega) (by omega)
+    have hlt : k m < k (m + 1) := by
+      have hsp := hk_sp2N m hm1 hmN
+      have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
+      have hpos : 0 < Real.pi / (2 * (N : ℝ)) := by positivity
+      linarith
+    have hcont_ab : ContinuousOn Φ (Set.Icc (k m) (k (m + 1))) :=
+      hΦ_cont.mono (Set.Icc_subset_Icc h1a.le h2b.le)
+    have hdiff_ab : DifferentiableOn ℝ Φ (Set.Ioo (k m) (k (m + 1))) := fun x hx =>
+      (hΦ_deriv x ⟨lt_trans h1a hx.1, lt_trans hx.2 h2b⟩).differentiableAt.differentiableWithinAt
+    obtain ⟨ξ, hξ, hmc⟩ := exists_deriv_eq_slope Φ hlt hcont_ab hdiff_ab
+    have hξd : deriv Φ ξ = Φ' ξ :=
+      (hΦ_deriv ξ ⟨lt_trans h1a hξ.1, lt_trans hξ.2 h2b⟩).deriv
+    have hle : Φ' ξ ≤ 3 * W * R := hΦ'_le ξ ⟨lt_trans h1a hξ.1, lt_trans hξ.2 h2b⟩
+    have h1e' : Φ (k m) = (m : ℝ) * Real.pi := h1e
+    have h2e' : Φ (k (m + 1)) = ((m + 1 : ℕ) : ℝ) * Real.pi := h2e
+    rw [hξd, h1e', h2e'] at hmc
+    have hpi_eq : ((m + 1 : ℕ) : ℝ) * Real.pi - (m : ℝ) * Real.pi = Real.pi := by push_cast; ring
+    rw [hpi_eq] at hmc
+    have hdiff_pos : 0 < k (m + 1) - k m := sub_pos.mpr hlt
+    have h3WR_pos : 0 < 3 * W * R := by nlinarith
+    have hle2 : Real.pi / (k (m + 1) - k m) ≤ 3 * W * R := by linarith
+    have hmul : Real.pi ≤ (3 * W * R) * (k (m + 1) - k m) := (div_le_iff₀ hdiff_pos).mp hle2
+    exact (div_le_iff₀ h3WR_pos).mpr (by linarith)
+  -- Assemble the `N + 1` eigenvectors `w : Fin (N + 1) → Fin (N + 1) → ℝ`
+  classical
+  let w : Fin (N + 1) → Fin (N + 1) → ℝ := fun m =>
+    (hv_ex (m.val + 1) (by omega) (by omega)).choose
+  have hw_spec : ∀ m : Fin (N + 1),
+      (∑ j : Fin (N + 1), w m j ^ 2 = 1) ∧
+      (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+        (2 * Real.sin (k (m.val + 1) / 2) ^ 2) • w m ∧
+      (∀ j : Fin (N + 1), |w m j| ≤ 2 / Real.sqrt (W * R)) ∧
+      (∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val),
+        |w m j - w m ⟨j.val - 1, by omega⟩| ≤ 2 * k (m.val + 1) / Real.sqrt (W * R)) :=
+    fun m => (hv_ex (m.val + 1) (by omega) (by omega)).choose_spec
+  -- Distinctness of eigenvalues `2 sin²(k_{m+1}/2)`
+  have hk_strict : ∀ m m' : Fin (N + 1), m.val < m'.val → k (m.val + 1) < k (m'.val + 1) := by
+    intro m m' hlt
+    have hstep : ∀ d : ℕ, m.val + 1 + d ≤ N + 1 → k (m.val + 1) ≤ k (m.val + 1 + d) := by
+      intro d hd
+      induction d with
+      | zero => simp
+      | succ d' ih =>
+        have h1 := ih (by omega)
+        have h2 := hk_sp2N (m.val + 1 + d') (by omega) (by omega)
+        have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
+        have hpos : 0 < Real.pi / (2 * (N : ℝ)) := by positivity
+        have hrew : m.val + 1 + (d' + 1) = (m.val + 1 + d') + 1 := by omega
+        rw [hrew]; linarith
+    have hd_pos : 1 ≤ m'.val - m.val := by omega
+    have h1 := hk_sp2N (m.val + 1) (by omega) (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hpos : 0 < Real.pi / (2 * (N : ℝ)) := by positivity
+    have h2 : k (m.val + 1 + 1) ≤ k (m'.val + 1) := by
+      have h := hstep (m'.val - m.val) (by omega)
+      -- Instead step from `m.val + 2`
+      have hrec : ∀ d : ℕ, m.val + 2 + d ≤ N + 1 → k (m.val + 2) ≤ k (m.val + 2 + d) := by
+        intro d hd
+        induction d with
+        | zero => simp
+        | succ d' ih =>
+          have ha := ih (by omega)
+          have hb := hk_sp2N (m.val + 2 + d') (by omega) (by omega)
+          have hr : m.val + 2 + (d' + 1) = (m.val + 2 + d') + 1 := by omega
+          rw [hr]; linarith
+      have hr2 : m'.val + 1 = m.val + 2 + (m'.val - m.val - 1) := by omega
+      rw [hr2]; exact hrec (m'.val - m.val - 1) (by omega)
+    linarith
+  have heig_inj : ∀ m m' : Fin (N + 1), m ≠ m' →
+      2 * Real.sin (k (m.val + 1) / 2) ^ 2 ≠ 2 * Real.sin (k (m'.val + 1) / 2) ^ 2 := by
+    intro m m' hne
+    have hlt_or : m.val < m'.val ∨ m'.val < m.val :=
+      lt_or_gt_of_ne (fun h => hne (Fin.ext h))
+    have hsin_strict : ∀ a b : ℝ, 0 < a → a < b → b < Real.pi →
+        2 * Real.sin (a / 2) ^ 2 < 2 * Real.sin (b / 2) ^ 2 := by
+      intro a b ha hab hb
+      have hsa : 0 < Real.sin (a / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+      have hsb : Real.sin (a / 2) < Real.sin (b / 2) :=
+        Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+      nlinarith
+    rcases hlt_or with hlt | hgt
+    · have h1 := hk_spec (m.val + 1) (by omega) (by omega)
+      have h2 := hk_spec (m'.val + 1) (by omega) (by omega)
+      exact ne_of_lt (hsin_strict _ _ h1.1 (hk_strict m m' hlt) h2.2.1)
+    · have h1 := hk_spec (m'.val + 1) (by omega) (by omega)
+      have h2 := hk_spec (m.val + 1) (by omega) (by omega)
+      exact ne_of_gt (hsin_strict _ _ h1.1 (hk_strict m' m hgt) h2.2.1)
+  -- Orthonormality via symmetry of `robinLaplacian`
+  have hortho : ∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0 := by
+    intro m m'
+    by_cases h : m = m'
+    · subst h; rw [if_pos rfl]
+      have hn := (hw_spec m).1
+      rw [dotProduct]
+      refine (Finset.sum_congr rfl fun j _ => (sq (w m j)).symm).trans hn
+    · rw [if_neg h]
+      set L := robinLaplacian N (1 - ρ0) (1 - ρN)
+      have hsym : L.transpose = L := robinLaplacian_isSymm N (1 - ρ0) (1 - ρN)
+      set ev1 := 2 * Real.sin (k (m.val + 1) / 2) ^ 2
+      set ev2 := 2 * Real.sin (k (m'.val + 1) / 2) ^ 2
+      have he1 : L.mulVec (w m) = ev1 • w m := (hw_spec m).2.1
+      have he2 : L.mulVec (w m') = ev2 • w m' := (hw_spec m').2.1
+      have hleft : dotProduct (L.mulVec (w m)) (w m') = ev1 * dotProduct (w m) (w m') := by
+        rw [he1, smul_dotProduct, smul_eq_mul]
+      have hright : dotProduct (w m) (L.mulVec (w m')) = ev2 * dotProduct (w m) (w m') := by
+        rw [he2, dotProduct_smul, smul_eq_mul]
+      have hsym_eq : dotProduct (L.mulVec (w m)) (w m') = dotProduct (w m) (L.mulVec (w m')) := by
+        rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hsym]
+      have hdiff : (ev1 - ev2) * dotProduct (w m) (w m') = 0 := by linarith
+      exact (mul_eq_zero.mp hdiff).resolve_left (sub_ne_zero.mpr (heig_inj m m' h))
+  -- Completeness: orthogonal matrix `U` with rows `w m` satisfies `U * Uᵀ = 1`, hence `Uᵀ * U = 1`!
+  have hcomplete : ∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m := by
+    let U : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ := Matrix.of fun m j => w m j
+    have hUUt : U * U.transpose = 1 := by
+      ext m m'
+      rw [Matrix.mul_apply, Matrix.one_apply]
+      simpa [U, dotProduct] using hortho m m'
+    have hUtU : U.transpose * U = 1 := mul_eq_one_comm.mp hUUt
+    intro v
+    have h1 : (U.transpose * U).mulVec v = v := by rw [hUtU, Matrix.one_mulVec]
+    ext j
+    have hj := congrFun h1 j
+    rw [← Matrix.mulVec_mulVec] at hj
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, U, Matrix.of_apply] at hj
+    rw [← hj]
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, dotProduct]
+    refine Finset.sum_congr rfl fun m _ => mul_comm _ _
+  refine ⟨k, w, hk_spec, hk_sp3WR, fun m => (hw_spec m).2.1, hortho, hcomplete,
+    fun m j => (hw_spec m).2.2.1 j, fun m j hj => (hw_spec m).2.2.2 j hj⟩
+
+/-- **General finite-`N` Robin Laplacian orthonormal eigenbasis (for EVERY `N ≥ 1`, `0 < ρN, ρ0 < 1`):**
+Constructs strictly increasing quantized momenta `0 < k_0 < ... < k_N < π` and a complete
+orthonormal eigenbasis `w : Fin (N + 1) → Fin (N + 1) → ℝ` of `robinLaplacian N (1 - ρ0) (1 - ρN)`
+with eigenvalues `2 sin²(k_m / 2)`, with NO asymptotic `R ≥ 6` or `N ≥ 3` restriction. -/
+theorem robin_general_orthonormal_basis {N : ℕ} (hN : 1 ≤ N) {ρ0 ρN : ℝ}
+    (hρ0_pos : 0 < ρ0) (hρ0_lt1 : ρ0 < 1) (hρN_pos : 0 < ρN) (hρN_lt1 : ρN < 1) :
+    let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + robinPhase ρ0 k + robinPhase ρN k
+    ∃ (k : Fin (N + 1) → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
+      (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi ∧ Φ (k m) = ((m.val + 1 : ℕ) : ℝ) * Real.pi) ∧
+      StrictMono k ∧
+      (∀ m : Fin (N + 1),
+        (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+          (2 * Real.sin (k m / 2) ^ 2) • w m) ∧
+      (∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0) ∧
+      (∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m) := by
+  intro Φ
+  have hΦ_cont : ContinuousOn Φ (Set.Icc 0 Real.pi) :=
+    ((continuous_id.mul continuous_const).continuousOn.add
+      (continuousOn_robinPhase hρ0_pos hρ0_lt1)).add (continuousOn_robinPhase hρN_pos hρN_lt1)
+  let Φ' : ℝ → ℝ := fun x =>
+    (N : ℝ) +
+    (1 - ρ0 * Real.cos x) / (1 - 2 * ρ0 * Real.cos x + ρ0 ^ 2) +
+    (1 - ρN * Real.cos x) / (1 - 2 * ρN * Real.cos x + ρN ^ 2)
+  have hΦ_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) Real.pi, HasDerivAt Φ (Φ' x) x := fun x hx => by
+    have h1 : HasDerivAt (fun t => t * (N : ℝ)) (N : ℝ) x := by
+      simpa [one_mul] using (hasDerivAt_id x).mul_const (N : ℝ)
+    exact (h1.add (hasDerivAt_robinPhase hρ0_pos hρ0_lt1 hx.1 hx.2)).add
+      (hasDerivAt_robinPhase hρN_pos hρN_lt1 hx.1 hx.2)
+  have hΦ'_pos : ∀ x ∈ Set.Ioo (0 : ℝ) Real.pi, 0 < Φ' x := fun x _ => by
+    have b0 := (robin_phase_deriv_bounds hρ0_pos hρ0_lt1 (k := x)).1
+    have bN := (robin_phase_deriv_bounds hρN_pos hρN_lt1 (k := x)).1
+    have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
+    dsimp only [Φ']; linarith
+  have hΦ_strict : StrictMonoOn Φ (Set.Icc 0 Real.pi) :=
+    strictMonoOn_of_deriv_pos (convex_Icc 0 Real.pi) hΦ_cont fun x hx => by
+      rw [interior_Icc] at hx
+      rw [(hΦ_deriv x hx).deriv]
+      exact hΦ'_pos x hx
+  have hΦ0 : Φ 0 = 0 := by simp [Φ, robinPhase_zero]
+  have hΦpi : Φ Real.pi = ((N + 2 : ℕ) : ℝ) * Real.pi := by
+    simp [Φ, robinPhase_pi]; push_cast; ring
+  have hex : ∀ m : Fin (N + 1),
+      ∃ km ∈ Set.Ioo (0 : ℝ) Real.pi, Φ km = ((m.val + 1 : ℕ) : ℝ) * Real.pi := by
+    intro m
+    have hmem : ((m.val + 1 : ℕ) : ℝ) * Real.pi ∈ Set.Icc (Φ 0) (Φ Real.pi) := by
+      rw [hΦ0, hΦpi]
+      refine ⟨mul_nonneg (Nat.cast_nonneg _) Real.pi_pos.le,
+        mul_le_mul_of_nonneg_right ?_ Real.pi_pos.le⟩
+      exact_mod_cast (show m.val + 1 ≤ N + 2 by omega)
+    obtain ⟨km, hkm_cc, hkm_eq⟩ := intermediate_value_Icc Real.pi_pos.le hΦ_cont hmem
+    have hkm0 : 0 < km := by
+      rcases eq_or_lt_of_le hkm_cc.1 with rfl | hpos
+      · exfalso; rw [hΦ0] at hkm_eq
+        have : (0 : ℝ) < ((m.val + 1 : ℕ) : ℝ) * Real.pi :=
+          mul_pos (Nat.cast_pos.mpr (by omega)) Real.pi_pos
+        linarith
+      · exact hpos
+    have hkmpi : km < Real.pi := by
+      rcases eq_or_lt_of_le hkm_cc.2 with rfl | hlt
+      · exfalso; rw [hΦpi] at hkm_eq
+        have hltm : ((m.val + 1 : ℕ) : ℝ) < ((N + 2 : ℕ) : ℝ) := by exact_mod_cast (show m.val + 1 < N + 2 by omega)
+        have : ((m.val + 1 : ℕ) : ℝ) * Real.pi < ((N + 2 : ℕ) : ℝ) * Real.pi :=
+          mul_lt_mul_of_pos_right hltm Real.pi_pos
+        linarith
+      · exact hlt
+    exact ⟨km, ⟨hkm0, hkmpi⟩, hkm_eq⟩
+  classical
+  let k : Fin (N + 1) → ℝ := fun m => (hex m).choose
+  have hk_spec : ∀ m : Fin (N + 1),
+      0 < k m ∧ k m < Real.pi ∧ Φ (k m) = ((m.val + 1 : ℕ) : ℝ) * Real.pi :=
+    fun m => ⟨(hex m).choose_spec.1.1, (hex m).choose_spec.1.2, (hex m).choose_spec.2⟩
+  have hk_strict : StrictMono k := by
+    intro m m' hlt
+    obtain ⟨h1a, h1b, h1e⟩ := hk_spec m
+    obtain ⟨h2a, h2b, h2e⟩ := hk_spec m'
+    by_contra hle
+    push Not at hle
+    have hΦle := hΦ_strict.monotoneOn ⟨h2a.le, h2b.le⟩ ⟨h1a.le, h1b.le⟩ hle
+    rw [h1e, h2e] at hΦle
+    have hlt_cast : ((m.val + 1 : ℕ) : ℝ) < ((m'.val + 1 : ℕ) : ℝ) := by
+      exact_mod_cast (show m.val + 1 < m'.val + 1 by exact Nat.add_lt_add_right hlt 1)
+    nlinarith [Real.pi_pos]
+  let rawV : Fin (N + 1) → Fin (N + 1) → ℝ := fun m j =>
+    Real.sin (k m * (j.val : ℝ) + robinPhase ρ0 (k m))
+  have hS_pos : ∀ m : Fin (N + 1), 0 < ∑ j : Fin (N + 1), rawV m j ^ 2 := by
+    intro m
+    obtain ⟨h0, hpi, _⟩ := hk_spec m
+    have hsin0_ne : rawV m ⟨0, Nat.zero_lt_succ N⟩ ≠ 0 := by
+      intro hzero
+      dsimp only [rawV] at hzero
+      simp only [Nat.cast_zero, mul_zero, zero_add] at hzero
+      have hbc := sin_mul_cos_robinPhase (ρ := ρ0) h0 hpi
+      rw [hzero, mul_zero] at hbc
+      have hsin_pos : 0 < Real.sin (k m) := Real.sin_pos_of_pos_of_lt_pi h0 hpi
+      have hcos0 : Real.cos (robinPhase ρ0 (k m)) = 0 :=
+        (mul_eq_zero.mp hbc).resolve_left hsin_pos.ne'
+      have hsq := Real.sin_sq_add_cos_sq (robinPhase ρ0 (k m))
+      rw [hzero, hcos0] at hsq
+      norm_num at hsq
+    have hterm_pos : 0 < rawV m ⟨0, Nat.zero_lt_succ N⟩ ^ 2 := sq_pos_of_ne_zero hsin0_ne
+    have hle : rawV m ⟨0, Nat.zero_lt_succ N⟩ ^ 2 ≤ ∑ j : Fin (N + 1), rawV m j ^ 2 :=
+      Finset.single_le_sum (fun j _ => sq_nonneg (rawV m j)) (Finset.mem_univ _)
+    linarith
+  let w : Fin (N + 1) → Fin (N + 1) → ℝ := fun m j =>
+    (1 / Real.sqrt (∑ i : Fin (N + 1), rawV m i ^ 2)) * rawV m j
+  have hw_norm : ∀ m : Fin (N + 1), ∑ j : Fin (N + 1), w m j ^ 2 = 1 := by
+    intro m
+    have hSp := hS_pos m
+    dsimp only [w]
+    have hfac : ∑ j : Fin (N + 1), ((1 / Real.sqrt (∑ i, rawV m i ^ 2)) * rawV m j) ^ 2 =
+        (1 / Real.sqrt (∑ i, rawV m i ^ 2)) ^ 2 * ∑ j, rawV m j ^ 2 := by
+      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => by ring
+    rw [hfac, div_pow, one_pow, Real.sq_sqrt hSp.le, one_div_mul_cancel hSp.ne']
+  have hw_eig : ∀ m : Fin (N + 1),
+      (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+        (2 * Real.sin (k m / 2) ^ 2) • w m := by
+    intro m
+    obtain ⟨h0, hpi, heq⟩ := hk_spec m
+    set θ0 : ℝ := robinPhase ρ0 (k m)
+    set θN : ℝ := robinPhase ρN (k m)
+    have hL0 : Real.sin (k m) * Real.cos θ0 = (Real.cos (k m) - ρ0) * Real.sin θ0 :=
+      sin_mul_cos_robinPhase h0 hpi
+    have hLN : Real.sin (k m) * Real.cos (k m * (N : ℝ) + θ0) =
+        -(Real.cos (k m) - ρN) * Real.sin (k m * (N : ℝ) + θ0) := by
+      have hangle : k m * (N : ℝ) + θ0 = ((m.val + 1 : ℕ) : ℝ) * Real.pi - θN := by
+        dsimp only [Φ] at heq; linarith
+      rw [hangle, Real.cos_sub, Real.sin_sub, Real.sin_nat_mul_pi, Real.cos_nat_mul_pi]
+      have hθN := sin_mul_cos_robinPhase (ρ := ρN) h0 hpi
+      have h1 : Real.sin (k m) * ((-1 : ℝ) ^ (m.val + 1) * Real.cos θN + 0 * Real.sin θN) =
+          (-1 : ℝ) ^ (m.val + 1) * (Real.sin (k m) * Real.cos θN) := by ring
+      have h2 : -(Real.cos (k m) - ρN) * (0 * Real.cos θN - (-1 : ℝ) ^ (m.val + 1) * Real.sin θN) =
+          (-1 : ℝ) ^ (m.val + 1) * ((Real.cos (k m) - ρN) * Real.sin θN) := by ring
+      rw [h1, h2, hθN]
+    exact robinLaplacian_mulVec_sin hN (c := 1 / Real.sqrt (∑ i, rawV m i ^ 2)) hL0 hLN
+  have heig_inj : ∀ m m' : Fin (N + 1), m ≠ m' →
+      2 * Real.sin (k m / 2) ^ 2 ≠ 2 * Real.sin (k m' / 2) ^ 2 := by
+    intro m m' hne
+    have hsin_strict : ∀ a b : ℝ, 0 < a → a < b → b < Real.pi →
+        2 * Real.sin (a / 2) ^ 2 < 2 * Real.sin (b / 2) ^ 2 := by
+      intro a b ha hab hb
+      have hsa : 0 < Real.sin (a / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+      have hsb : Real.sin (a / 2) < Real.sin (b / 2) :=
+        Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+      nlinarith
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact ne_of_lt (hsin_strict _ _ (hk_spec m).1 (hk_strict hlt) (hk_spec m').2.1)
+    · exact ne_of_gt (hsin_strict _ _ (hk_spec m').1 (hk_strict hgt) (hk_spec m).2.1)
+  have hortho : ∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0 := by
+    intro m m'
+    by_cases h : m = m'
+    · subst h; simp only [↓reduceIte]
+      rw [dotProduct]
+      exact (Finset.sum_congr rfl fun j _ => (sq (w m j)).symm).trans (hw_norm m)
+    · simp only [h, ↓reduceIte]
+      set L := robinLaplacian N (1 - ρ0) (1 - ρN)
+      have hsym : L.transpose = L := robinLaplacian_isSymm N (1 - ρ0) (1 - ρN)
+      set ev1 := 2 * Real.sin (k m / 2) ^ 2
+      set ev2 := 2 * Real.sin (k m' / 2) ^ 2
+      have hleft : dotProduct (L.mulVec (w m)) (w m') = ev1 * dotProduct (w m) (w m') := by
+        rw [hw_eig m, smul_dotProduct, smul_eq_mul]
+      have hright : dotProduct (w m) (L.mulVec (w m')) = ev2 * dotProduct (w m) (w m') := by
+        rw [hw_eig m', dotProduct_smul, smul_eq_mul]
+      have hsym_eq : dotProduct (L.mulVec (w m)) (w m') = dotProduct (w m) (L.mulVec (w m')) := by
+        rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hsym]
+      have hdiff : (ev1 - ev2) * dotProduct (w m) (w m') = 0 := by linarith
+      exact (mul_eq_zero.mp hdiff).resolve_left (sub_ne_zero.mpr (heig_inj m m' h))
+  have hcomplete : ∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m := by
+    let U : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ := Matrix.of fun m j => w m j
+    have hUUt : U * U.transpose = 1 := by
+      ext m m'
+      rw [Matrix.mul_apply, Matrix.one_apply]
+      simpa [U, dotProduct] using hortho m m'
+    have hUtU : U.transpose * U = 1 := mul_eq_one_comm.mp hUUt
+    intro v
+    have h1 : (U.transpose * U).mulVec v = v := by rw [hUtU, Matrix.one_mulVec]
+    ext j
+    have hj := congrFun h1 j
+    rw [← Matrix.mulVec_mulVec] at hj
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, U, Matrix.of_apply] at hj
+    rw [← hj]
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, dotProduct]
+    refine Finset.sum_congr rfl fun m _ => mul_comm _ _
+  exact ⟨k, w, hk_spec, hk_strict, hw_eig, hortho, hcomplete⟩
 
 end IsingAiryLowerBound.Proofs

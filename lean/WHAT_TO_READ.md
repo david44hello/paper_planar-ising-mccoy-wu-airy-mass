@@ -1,6 +1,6 @@
-# What to Read: Guide to the Lean 4 Formalization (Paper 261-P, Version 1)
+# What to Read: Guide to the Lean 4 Formalization (Version 1)
 
-This guide explains the structure of the Lean 4 library `IsingAiryLowerBound` accompanying version 1 of *Sharp Airy asymptotics for the lightest particle mass in the ordered planar Ising scaling limit*.
+This guide explains the structure of the Lean 4 library `IsingAiryLowerBound` accompanying version 1 of *McCoy and Wu's (1978) Leading Airy Law Holds for the Lightest Particle in the Ordered Planar Ising Scaling Limit*.
 
 ## Library Comments Policy
 
@@ -8,57 +8,43 @@ The comments above the compared theorems name all hypotheses. All other comments
 
 ## Directory Layout
 
-- `IsingAiryLowerBound/External/` — Self-contained pure-Mathlib finite-volume Ising and lattice correlation foundation (5 modules):
-  - `LatticeCorrelation.lean`: Ahlswede–Daykin four-functions theorem, Holley domination, FKG inequality.
-  - `IsingModel.lean`: finite-volume ferromagnetic Ising Hamiltonian, Gibbs measure, spin-flip symmetry, pressure convexity.
-  - `IsingCorrelation.lean`: Griffiths I, Griffiths II coupling/field monotonicity, Lebowitz 4-spin inequality.
-  - `GriffithsHurstSherman.lean`: GHS third-cumulant inequality, concavity of magnetization, antitonicity of covariance along positive field lines.
-  - `RandomCurrent.lean`: random-current expansion and switching lemma on finite graphs.
-- `IsingAiryLowerBound/Defs/` — Core definitions, assumed-inequality structures, and consistency witness (3 modules):
+- `IsingAiryLowerBound/External/` — Self-contained pure-Mathlib Ising, transfer-operator, and spectral-gap foundations (29 modules):
+  - `LatticeCorrelation.lean`, `IsingModel.lean`, `IsingCorrelation.lean`, `GriffithsHurstSherman.lean`, `RandomCurrent.lean`: finite-volume Ahlswede–Daykin / Holley / FKG, ferromagnetic Ising Hamiltonian and Gibbs measure, Griffiths I/II, Lebowitz, GHS concavity, and random-current switching lemma.
+  - `FoundationA/` (22 modules: `Basic`, `Defs`, `Finite`, `Griffiths`, `GHS`, `Perron`, `Transfer`, `Pinned`, `Gap`, `Volume`, `Association`, `Strip`, `StripLaw`, `StripMass`, `DingSongSun`, `Exponential`, `Local`, `Weak`, `Field`, `State`, `LocalMixing`, `Dominators`): thermodynamic-limit ferromagnetic Ising states (`LatticeGibbs.state`), infinite-volume FKG/Griffiths II/GHS (`State.lean`), Lipschitz-observable FKG domination (`Dominators.lean`), and interacting ferromagnetic strip transfer-operator physical mass and exponential row-covariance decay (`StripMass.lean`).
+  - `Spectral/` (2 modules: `Decay.lean`, `DenseGap.lean`): Osterwalder–Schrader scalar heat form `PartTwoCore.Spectral.heat`, nonnegativity and antitonicity, and dense total-family shifted-grid spectral-gap extraction (`shifted_grid_gap`).
+- `IsingAiryLowerBound/Defs/` — Core definitions, input interfaces, and consistency witness (3 modules):
   - `Airy.lean`: concrete entire power-series definition of `Ai(x)` and its first negative zero `-z₁`.
-  - `Core.lean`: six explicit theorem-parameter structures (`NarrowStripBridge`, `DualDecayBridge`, `WallPinningBridge`, `ZigzagTubeBridge`, `DecompositionBridge`, `PublishedScalingInputs`) bundling assumed inequalities for arbitrary functions (`mGap`, `pDRC`, `pFK`, `pinRatioSq`, `covTube`, `sigma1`, `m`, `covCont`) together with provenance tags to cited papers.
-  - `Witness.lean`: constructive consistency proof (`exists_publishedScalingInputs`) exhibiting a trivial model (`pDRC = pFK = 0`, `sigma1 = 0`, `pinRatioSq = 1`, `m(u) = μ + λ₁ u^{2/3}`) satisfying every field of all six structures simultaneously (proving non-contradiction, not that the Ising model satisfies them).
-- `IsingAiryLowerBound/Proofs/` — 22 self-contained proof modules covering finite-dimensional, analytic, combinatorial, and finite-volume Ising steps across all six sections of the paper:
-  - `ScaleHierarchy.lean`: exact `β_c, β_R, β*, κ, μ, M_0, κ_R, λ_1`, Kramers–Wannier identity `sinh(2β) sinh(2β*) = 1`, Table 1 vanishing margins, Markov wide-slab bound.
-  - `AiryProperties.lean`: entireness of `Ai`, exact ODE `Ai''(x) = x Ai(x)`, general Picone identity `picone_nonneg`, `3/2 ≤ z₁ ≤ 39/10` (`z₁ < 4`), `Ai(-z₁) = 0`, strict positivity on `[0, z₁)`.
-  - `AiryVariational.lean`: Dirichlet Airy Rayleigh–Ritz lower bound on `[0, L]` (`0 < L ≤ z₁`), Case 1 improper exponential-tail integral identity on `(L, ∞)` and strict `< α b²` bound, Case 2 1D integral IMS localization identity on `[a, b]`, exact McCoy–Wu rescaling `z₁/(κ a_u²) = λ₁ u^{2/3}`, center-of-mass/relative kinetic split.
-  - `RobinLaplacian.lean`: `0 < ρ_N < ρ_0 = e^{-2β} coth β < 1`, phase derivative bounds, strict positive definiteness of `robinLaplacian`.
-  - `FreeFermionSpectrum.lean`: Lagrange sine-squared sum, uniform sine-sequence bounds, absence of boundary zero modes (`a < γ`).
-  - `RobinEigenmodes.lean`: exact discrete Robin Laplacian eigenvector equation `robinLaplacian_mulVec_sin`, continuous phase function `robinPhase` and exact derivative `hasDerivAt_robinPhase`, and `robin_quantization_and_eigenvector_bounds` proving quantization `Φ(k_m) = m π`, mode spacing, and exact unit-norm eigenvectors of `robinLaplacian N (1 - ρ₀) (1 - ρ_N)` obeying `L^∞` and first-difference bounds.
-  - `ReflectionAlgebra.lean`: algebraic reflection decomposition `Kᵀ = -K`, `C = (1 - K) S̃ = S̃(1 + K)`, `C² = 1 + Kᵀ K`, commutator `[L_N, sgn_x]` as difference of two rank-one matrices, finite telescoping identities.
-  - `TwoWallReflAndShells.lean`: exact two-wall reflection sum `-2 |j₂ - j₁|`, commutator `[S₁, S_x]` as difference of two rank-one matrices, summability and bounds for scalar dyadic sums and the exponential tail sum.
-  - `SmoothIMS.lean`: finite-dimensional matrix IMS double-commutator identity, pointwise `η`-identity, scalar resolvent kernel bound.
-  - `StripAndLowEnergy.lean`: scalar RSW magnetization inequality, calculus double-integral vacuum bound, scalar IMS unimodal headroom, Combes–Thomas ray integral and scalar contraction factor, narrow-strip gap assembly.
-  - `PolarFactor.lean`: complex eigenvalue real-part positivity (`polar_eigval_re_pos`), Bogoliubov norm-difference identity, contraction transfer lemma.
-  - `PolarFactorFull.lean`: full finite-dimensional polar-factor Bogoliubov contraction (`polar_factor_symm_pos_def` and `polar_factor_bogoliubov_contraction`) proving from `B = P * Q`, `Pᵀ = P`, `P > 0`, `Qᵀ * Q = 1`, `⟨x, B x⟩ > 0` that `½(Q + Qᵀ) > 0`, `U = (1/√2)(Q + 1)` is invertible, and `‖(V U⁻¹) z‖₂ < ‖z‖₂` for all `z ≠ 0`.
-  - `BoundaryDualCorrelations.lean`: scalar half-plane fermion sum bound, boundary arm square-root bound, rectangle denominator/numerator and ground-state energy scalar bounds.
-  - `ExteriorSquareGap.lean`: exterior-square determinant identity, weighted Schur test, scalar product inequality `tensor_product_zero_loss_gap`.
-  - `GaugeCocycle.lean`: constructive `ℤ₂`-cocycle box gauge `boxGauge` on `Fin (M + 1) × Fin (N + 1)` eliminating frustration and preserving DRC equality on horizontal and vertical edges.
-  - `FiniteVolumeGaugeAndGHS.lean`: finite-volume Ising Hamiltonian gauge invariance (`isingHamiltonian_boxGauge`), partition-function invariance (`isingPartition_boxGauge`), and spin-correlation gauge transformation (`isingExpect_boxGauge`) on rectangular boxes `Fin (M + 1) × Fin (N + 1)`.
-  - `SliceAndSweep.lean`: even/odd binomial identity, FKG fourth-root trick, five-event FKG cancellation, pigeonhole congruence class, count of non-full grid rows.
-  - `SmallPocketGHS.lean`: concrete finite-volume GHS pocket magnetization bound, exponential area bound for `g' ≤ -a`, exponential inequality conversion.
-  - `SweepAndPinning.lean`: wall-pinning ratio identity, concrete finite-volume Griffiths/FKG all-plus monotonicity, multi-leg seam cancellation, sweep column sum bound.
-  - `KlarnerAnimals.lean`: constructive spanning-tree closed-walk surjection proving Klarner's `(rootedEightAnimals M).card ≤ 64 ^ M` for 8-connected rooted lattice animals in `ℤ²`.
-  - `DualAndFamilyAssembly.lean`: cross-ratio monotonicity, 7-step dual DRC and 5-step dual FK-Ising scalar reductions, padded tile-animal wall-pinning specialization, Subcase 1a/1b exponents, Family 1 + Family 2 assembly.
-  - `ContinuumUpgrade.lean`: FKG association dominance, grid-to-continuous-time exponential decay upgrade, `liminf` lower bound and exact convergence to `λ₁`.
-- `IsingAiryLowerBound/Paper/Statements.lean` — Public declarations for all 18 numbered items of version 1 of the paper (11 unconditional partial/finite-dimensional declarations and 7 conditional declarations over `Defs/Core.lean`).
-- `RegistryChallenge.lean` & `RegistrySolution.lean` — Standalone Mathlib-only comparison interface (`comparator.json`) containing three unconditional theorems with zero custom axioms and zero input structures.
+  - `Core.lean`: six explicit theorem-parameter structures (`NarrowStripBridge`, `DualDecayBridge`, `WallPinningBridge`, `ZigzagTubeBridge`, `DecompositionBridge`, `PublishedScalingInputs`). In `PublishedScalingInputs`, `covCont u t := Spectral.heat (ρ u) (max (t - 1) 0)` is defined from the spectral measure `ρ u`, and `covCont_0_nonneg`, `covCont_anti`, `covCont_grid_decomp`, and `massGap_ge_of_exp_decay` are proved theorems derived from `External/FoundationA/` and `External/Spectral/` rather than assumed fields.
+  - `Witness.lean`: constructive consistency proof (`exists_publishedScalingInputs`) exhibiting an explicit model with Dirac spectral measure `Measure.dirac (μ + λ₁ u^{2/3})` and concrete `DenseSpectralData` satisfying every field of all six structures simultaneously (proving non-contradiction, not that the Ising model satisfies them).
+- `IsingAiryLowerBound/Proofs/` — 28 self-contained proof modules covering finite-dimensional, analytic, combinatorial, finite-volume Ising, and infinite-volume foundation-wiring steps across all six sections of the paper:
+  - `ScaleHierarchy.lean`: exact `β_c, β_R, β*, κ, μ, M_0, κ_R, λ_1`, Kramers–Wannier identity `sinh(2β) sinh(2β*) = 1` for `β > 0`, Table 1 vanishing margins, Markov wide-slab bound.
+  - `AiryProperties.lean` & `AiryPositivity.lean`: entireness of `Ai`, exact ODE `Ai''(x) = x Ai(x)`, general Picone identity `picone_nonneg`, `3/2 ≤ z₁ ≤ 39/10` (`z₁ < 4`), `Ai(-z₁) = 0`, global strict positivity `Ai(x) > 0` for all `x > -z₁`, and strict decay `Ai'(x) < 0` for all `x > 0` (via the positive Bessel/Laplace integral representation).
+  - `AiryVariational.lean`: unconditional Dirichlet Airy Rayleigh–Ritz lower bound on all `[0, L]` (`L > 0`, `C¹`, `φ(0) = φ(L) = 0`), explicit `C¹` IMS cutoffs, 1D Robin-slice Airy lower bounds with boundary term `α φ(L)²` (Case 1 for `α ≥ 4` and `0 < L ≤ α² / 2` with no loss, Case 2 for `α ≥ 4` and all `L > 0` with `z₁` replaced by `z₁ - (3π)² α⁻⁴`, both for real `C¹` functions with `φ(0) = 0`) from the proof of Lemma 2.7(i), McCoy–Wu rescaling `z₁/(κ a_u²) = λ₁ u^{2/3}` for `u > 0` with `a_u = (2 M₀ κ u)^{-1/3}`, center-of-mass/relative kinetic split.
+  - `RobinLaplacian.lean`, `FreeFermionSpectrum.lean`, `RobinEigenmodes.lean`: exact `0 < ρ_N < ρ_0 = e^{-2β} coth β < 1` for `β > β_c`, phase derivative bounds, strict positivity of `robinLaplacian N r0 rN` for `r0 > 0, rN ≥ 0`, physical specialization (`β = β_c + 1/R`, `W ≥ 1`, `R ≥ 6`, `|N - 2 W R| ≤ 1`) proving exact printed mode spacing `k_{m+1} - k_m ≥ π / (3 W R)` and complete orthonormal eigenbasis `{w_m}` of `robinLaplacian N (1 - ρ₀) (1 - ρ_N)` with eigenvalues `2 sin²(k_m / 2)` and with `L^∞` and first-difference bounds.
+  - `StripMajorana.lean` & `StripFreeFermion.lean`: concrete `2^N × 2^N` `(+,+)` strip transfer matrix `stripTransfer0 N β`, Jordan–Wigner Majorana operators, Kaufman orthogonal diagonalization, exact `Tr(P_flip * T̃₀^{ferm})`, and for every `N ≥ 1` and `β > β_c`, complete orthonormal even-parity eigenbasis `{ψ_S}` (`|S|` even) with eigenvalues `Λ₀ exp(-∑_{m ∈ S} γ_m)` and two-particle energy `γ₀ + γ₁ > 4(β - β*)`.
+  - `ReflectionAlgebra.lean`, `TwoWallReflAndShells.lean`, `StripReflection.lean`, `StripReflectionShells.lean`: concrete Majorana reflection operator `σ_0^z σ_x^z`, concrete `{e_m^+, e_m^-}` eigenbasis & reflection matrices `A_x, B_x, S̃_x`, exact rank-2 commutator `[kaufmanM2, matSx2]` (`str:Mcomm`), Parseval bound (`str:parseval`), exact infinite telescoping `HasSum` (`str:Btel`), Fock-space `H₂` action (`str:bb2`, as matrix elements for any given inverse `C_x` of `A_x` and vacuum `Ω`), dyadic momentum-shell operator-norm bound `(str:Sshell)` (`constant 270` for any orthonormal eigenbasis of `robinLaplacian` obeying the spacing and eigenvector bounds), and shell bounds `(str:Kshell)`, `(str:Cshell)`, `(str:BClow)` from `(str:Khs)`.
+  - `SmoothIMS.lean` & `StripAndLowEnergy.lean`: matrix IMS double-commutator identity, pointwise `η`-identity, scalar unimodal headroom, Combes–Thomas ray integral and scalar contraction factor, narrow-strip gap assembly.
+  - `PolarFactor.lean`, `PolarFactorFull.lean`, `BoundaryDualCorrelations.lean`, `ExteriorSquareGap.lean`: full finite-dimensional polar-factor Bogoliubov contraction, half-plane fermion sum and boundary arm bounds, exterior-square determinant and zero-loss gap.
+  - `GaugeCocycle.lean` & `FiniteVolumeGaugeAndGHS.lean`: constructive `ℤ₂`-cocycle box gauge `boxGauge`, horizontal and vertical DRC equality preservation, and exact finite-volume Ising Hamiltonian, partition-function, arbitrary-observable expectation pushforward (intertwining frustrated and unfrustrated interior DRC edge-agreement indicators), and spin-correlation gauge invariance for arbitrary external/boundary-conditioning field `h` on `Fin (M + 1) × Fin (N + 1)`.
+  - `SliceAndSweep.lean`, `SmallPocketGHS.lean`, `SweepAndPinning.lean`, `KlarnerAnimals.lean`, `DualAndFamilyAssembly.lean`, `ContinuumUpgrade.lean`, `FoundationWiring.lean`: Klarner's `(rootedEightAnimals M).card ≤ 64 ^ M`, finite- and infinite-volume GHS/Griffiths/strip-mass/dense-spectral-gap wiring, Family 1 + Family 2 assembly, and continuum `liminf` / exact convergence to `λ₁`.
+- `IsingAiryLowerBound/Paper/Statements.lean` — Public declarations for all 18 numbered items of version 1 of the paper (11 unconditional declarations and 7 conditional declarations over `Defs/Core.lean`).
+- `RegistryChallenge.lean` & `RegistrySolution.lean` — Standalone Mathlib-only comparison interface (`comparator.json`) containing two unconditional theorems with zero custom axioms and zero input structures.
 - `PrintAxioms.lean` — Axiom check confirming that every checked declaration uses only Lean's standard axioms.
 
-## Cited Literature and Assumed-Inequality Structures (`Defs/Core.lean`)
+## Cited Literature and Interface Structures (`Defs/Core.lean`)
 
-The 7 conditional declarations (`theorem_1_1`, `theorem_2_1`, `proposition_3_1`, `proposition_4_2`, `theorem_5_3`, `remark_5_4`, `proposition_6_2`) quantify over arbitrary functions satisfying explicit structure fields in `IsingAiryLowerBound/Defs/Core.lean`:
+The 7 conditional declarations (`theorem_1_1`, `theorem_2_1`, `proposition_3_1`, `proposition_4_2`, `theorem_5_3`, `remark_5_4`, `proposition_6_2`) quantify over explicit structure parameters in `IsingAiryLowerBound/Defs/Core.lean`:
 1. **Cited published works referenced in field comments:** `CGN` (Camia–Garban–Newman 2015), `PartFour` (companion paper, Zenodo `doi:10.5281/zenodo.25604528`), `PartN` (companion paper, Zenodo `doi:10.5281/zenodo.25630120`), `WMTB` (Wu–McCoy–Tracy–Barouch 1976), `DCHN` (Duminil-Copin–Hongler–Nolin 2011), `DCGP` (Duminil-Copin–Garban–Pete 2014), `KST23` (Köhler-Schindler–Tassion 2023), `BalianBrezin` (1969), `NewmanGauss` (1975), `Aizenman82`/`ADCS` (switching lemma), `Lebowitz` (1974), `Edwards–Sokal`/`Kramers–Wannier`, and `Löwner–Heinz`.
 2. **Assumed infinite-volume / scaling-limit inequalities in `Defs/Core.lean`:**
-   - `NarrowStripBridge.ims_spectral_reduction`: assumes for the abstract function `mGap` that `mGap u W R = -R log(lam1 / lam0)` with `1 ≤ lam0`, `0 < lam1 ≤ 1 - (1 / R) * (μ + (λ₁ - δ) u^{2/3} - C_err * (u log(1/u) + u² W log(1/u)))` eventually as `R → ∞`.
-   - `DualDecayBridge.drc_inputs` and `fk_inputs`: assume the finite-volume FKG/RSW/Lebowitz 4-point inequalities for abstract functions `pDRC`, `pFK` feeding the 7-step and 5-step scalar reductions.
-   - `WallPinningBridge.pin_general`: assumes the general wall-pinning inequality for the abstract function `pinRatioSq` feeding the padded tile-animal specialization.
-   - `ZigzagTubeBridge.tube_transfer`: assumes the strip-gap-to-tube-decay implication for the abstract function `covTube` on grid times `t = N T₀` (`T₀ = slabHeight u = u^{-7/6}`).
-   - `DecompositionBridge.fam1_subcase_bound`: assumes the two-term exponential bound for the abstract function `sigma1` on grid times `t = N T₀`.
-   - `PublishedScalingInputs.m_upper`, `covCont_anti`, `covCont_grid_decomp`, `massGap_ge_of_exp_decay`: assume the upper bound for `m(u)` (cited from `PartN`), monotone decay of `covCont`, the `R → ∞` cluster-expansion bound on grid times `t = N T₀` using `(rootedEightAnimals M).card` and `pinRatioSq`, and the step from exponential decay to the mass gap (which the paper proves itself).
+   - `NarrowStripBridge.ims_spectral_reduction`: strip spectral gap bound on `mGap u W R`.
+   - `DualDecayBridge.drc_inputs` and `fk_inputs`: finite-volume FKG/RSW/Lebowitz 4-point inequalities for `pDRC`, `pFK`.
+   - `WallPinningBridge.pin_general`: general wall-pinning inequality for `pinRatioSq`.
+   - `ZigzagTubeBridge.tube_transfer`: strip-gap-to-tube-decay transfer for `covTube` on grid times `t = N T₀`.
+   - `DecompositionBridge.fam1_subcase_bound`: two-term exponential bound for `sigma1` on grid times `t = N T₀`.
+   - `PublishedScalingInputs.m_upper`, `ρ`, `ρ_nonneg`, `covR`, `gapLimit`, `gapGrid`, `gapDense`: upper bound for `m(u)` (cited from `PartN`), nonnegative reference spectral measure `ρ u`, scaling-limit convergence `gapLimit` of finite-scale lattice covariance `covR u t R` to `Spectral.heat (ρ u) (max (t - 1) 0)`, finite-scale Family 1 + Family 2 cluster bound `gapGrid`, and total-family dense spectral data `gapDense : DenseSpectralData (ρ u) (m u)` (from which `covCont_0_nonneg`, `covCont_anti`, `covCont_grid_decomp`, and `massGap_ge_of_exp_decay` are proved as theorems).
 
 ## Verification Checks
 
 - **Lean 4 kernel:** `lake build IsingAiryLowerBound RegistrySolution` and `lake env lean PrintAxioms.lean`.
-- **Comparator:** compares the types of the three unconditional theorems declared in `RegistryChallenge.lean` against their proofs exported by `RegistrySolution.lean`.
+- **Comparator:** compares the types of the two unconditional theorems declared in `RegistryChallenge.lean` against their proofs exported by `RegistrySolution.lean`.
 - **nanoda:** independent Lean kernel checker run on the compiled environment.

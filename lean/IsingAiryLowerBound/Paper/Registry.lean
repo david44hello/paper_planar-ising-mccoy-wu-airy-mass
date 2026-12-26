@@ -1,166 +1,23 @@
 -- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import IsingAiryLowerBound.Defs.RegistryDefs
 public import IsingAiryLowerBound
 
 @[expose] public section
 
 /-!
-# Proved Registry Interface for Paper 261-P (v1.00)
+# Proved Registry Interface
 
-Provides complete proofs of the three standalone unconditional theorems declared in
-`RegistryChallenge.lean`, using identical tactic-free definitions and directly delegating to
-the `IsingAiryLowerBound` library.
+Provides complete proofs of the two standalone unconditional theorems declared in
+`RegistryChallenge.lean`, importing the tactic-free definitions from
+`IsingAiryLowerBound.Defs.RegistryDefs` and directly delegating to the
+`IsingAiryLowerBound` library.
 -/
 
 namespace IsingAiryLowerBound.Registry
 
 open scoped Real Matrix
-
-/-- Even-index Airy power series coefficients: `a₀ = 1`, `a_{n+1} = a_n / ((3n+3)(3n+2))`. -/
-noncomputable def airyA : ℕ → ℝ
-  | 0 => 1
-  | n + 1 => airyA n / (((3 * (n + 1) : ℕ) : ℝ) * (((3 * (n + 1) - 1 : ℕ) : ℝ)))
-
-/-- Odd-index Airy power series coefficients: `b₀ = 1`, `b_{n+1} = b_n / ((3n+4)(3n+3))`. -/
-noncomputable def airyB : ℕ → ℝ
-  | 0 => 1
-  | n + 1 => airyB n / (((3 * (n + 1) + 1 : ℕ) : ℝ) * (((3 * (n + 1) : ℕ) : ℝ)))
-
-/-- Fundamental Airy solution `f(x) = ∑_{n≥0} a_n x^{3n}`. -/
-noncomputable def airyF (x : ℝ) : ℝ := ∑' n : ℕ, airyA n * x ^ (3 * n)
-
-/-- Fundamental Airy solution `g(x) = ∑_{n≥0} b_n x^{3n+1}`. -/
-noncomputable def airyG (x : ℝ) : ℝ := ∑' n : ℕ, airyB n * x ^ (3 * n + 1)
-
-/-- Standard Airy constant `c₁ = 1 / (3^{2/3} Γ(2/3)) = Ai(0)`. -/
-noncomputable def airyC1 : ℝ := ((3 : ℝ) ^ (2 / 3 : ℝ) * Real.Gamma (2 / 3))⁻¹
-
-/-- Standard Airy constant `c₂ = 1 / (3^{1/3} Γ(1/3)) = -Ai'(0)`. -/
-noncomputable def airyC2 : ℝ := ((3 : ℝ) ^ (1 / 3 : ℝ) * Real.Gamma (1 / 3))⁻¹
-
-/-- Real Airy function of the first kind `Ai(x) = c₁ f(x) - c₂ g(x)`. -/
-noncomputable def airyAi (x : ℝ) : ℝ := airyC1 * airyF x - airyC2 * airyG x
-
-/-- First positive number `z₁` such that `Ai(-z₁) = 0`. -/
-noncomputable def airyFirstZero : ℝ := sInf {z : ℝ | 0 < z ∧ airyAi (-z) = 0}
-
-/-- Planar Ising critical inverse temperature `β_c = (1/2) log(1 + √2)`. -/
-noncomputable def betaC : ℝ := (1 / 2 : ℝ) * Real.log (1 + Real.sqrt 2)
-
-/-- Kramers–Wannier dual inverse temperature `β*(β) = (1/2) log(coth β)`. -/
-noncomputable def betaStar (β : ℝ) : ℝ := (1 / 2 : ℝ) * Real.log (Real.cosh β / Real.sinh β)
-
-/-- Exact single-wall interface tension `κ = 4`. -/
-def kappa : ℝ := 4
-
-/-- Exact spontaneous magnetization amplitude `M₀ = (8 √2)^{1/8}`. -/
-noncomputable def M0 : ℝ := (8 * Real.sqrt 2) ^ (1 / 8 : ℝ)
-
-/-- McCoy–Wu first-level Airy coefficient `λ₁ = z₁ (2 M₀)^{2/3} κ^{-1/3}`. -/
-noncomputable def lambda1 : ℝ :=
-  airyFirstZero * (2 * M0) ^ (2 / 3 : ℝ) * kappa ^ (-(1 / 3 : ℝ))
-
-/-- Diagonal reflection `sgn_x(j) = -1` for `j < x` and `+1` for `j ≥ x`. -/
-def sgnVal (x j : ℕ) : ℝ := if j < x then -1 else 1
-
-/-- Diagonal reflection matrix `sgn_x` on `Fin (N + 1)`. -/
-def sgnMat (N x : ℕ) : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ :=
-  Matrix.diagonal (fun j : Fin (N + 1) => sgnVal x j.val)
-
-/-- Exact `(N + 1) × (N + 1)` Robin Laplacian `L_N` of Lemma 2.2(ii). -/
-noncomputable def robinLaplacian (N : ℕ) (r0 rN : ℝ) : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ :=
-  Matrix.of fun i j =>
-    (if i = j then
-      ((if i.val < N then (1 / 2 : ℝ) else 0) +
-       (if 0 < i.val then (1 / 2 : ℝ) else 0) +
-       (if i.val = 0 then r0 / 2 else 0) +
-       (if i.val = N then rN / 2 else 0))
-    else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -(1 / 2 : ℝ)
-    else 0)
-
-/-- Continuous Robin boundary phase function `θ_ρ(k)` on `[0, π]`:
-`θ_ρ(0) = 0`, `θ_ρ(π) = π`, and `θ_ρ(k) = π / 2 - arctan ((cos k - ρ) / sin k)` on `(0, π)`. -/
-noncomputable def robinPhase (ρ k : ℝ) : ℝ :=
-  if k ≤ 0 then 0
-  else if Real.pi ≤ k then Real.pi
-  else Real.pi / 2 - Real.arctan ((Real.cos k - ρ) / Real.sin k)
-
-/-- Rank-1 matrix `|u⟩⟨v|`. -/
-def rankOne {n : Type*} (u v : n → ℝ) : Matrix n n ℝ :=
-  Matrix.of fun i j => u i * v j
-
-/-- Real quadratic form `⟨x, M x⟩ = ∑_{i, j} x_i M_{i,j} x_j`. -/
-def realQuad {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) : ℝ :=
-  ∑ i : Fin n, ∑ j : Fin n, x i * M i j * x j
-
-/-- Unfrustrated nearest-neighbor coupling matrix with weight `w` on `Fin (M + 1) × Fin (N + 1)`. -/
-def boxGridCoupling (M N : ℕ) (w : ℝ) :
-    Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ :=
-  Matrix.of fun p q =>
-    if (p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
-       (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))
-    then w else 0
-
-/-- Frustrated nearest-neighbor coupling matrix on `Fin (M + 1) × Fin (N + 1)` with edge signs
-`(epsH, epsV)`. -/
-def boxFrustratedCoupling (M N : ℕ) (w : ℝ)
-    (epsH : Fin M → Fin (N + 1) → ℝ) (epsV : Fin (M + 1) → Fin N → ℝ) :
-    Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ :=
-  Matrix.of fun p q =>
-    if p.2 = q.2 ∧ p.1.val + 1 = q.1.val then
-      if hm : p.1.val < M then w * epsH ⟨p.1.val, hm⟩ p.2 else 0
-    else if p.2 = q.2 ∧ q.1.val + 1 = p.1.val then
-      if hm : q.1.val < M then w * epsH ⟨q.1.val, hm⟩ p.2 else 0
-    else if p.1 = q.1 ∧ p.2.val + 1 = q.2.val then
-      if hn : p.2.val < N then w * epsV p.1 ⟨p.2.val, hn⟩ else 0
-    else if p.1 = q.1 ∧ q.2.val + 1 = p.2.val then
-      if hn : q.2.val < N then w * epsV p.1 ⟨q.2.val, hn⟩ else 0
-    else 0
-
-/-- Spin encoding `Bool → {-1, +1} ⊂ ℝ`. -/
-def boxIsingSpin (b : Bool) : ℝ := if b then 1 else -1
-
-/-- Zero-field finite-volume Ising Hamiltonian on `Fin (M + 1) × Fin (N + 1)`. -/
-noncomputable def boxIsingHamiltonian {M N : ℕ}
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ)
-    (ω : Fin (M + 1) × Fin (N + 1) → Bool) : ℝ :=
-  -(1 / 2 : ℝ) * ∑ p : Fin (M + 1) × Fin (N + 1), ∑ q : Fin (M + 1) × Fin (N + 1),
-    J p q * boxIsingSpin (ω p) * boxIsingSpin (ω q)
-
-/-- Zero-field finite-volume Ising partition function on `Fin (M + 1) × Fin (N + 1)`. -/
-noncomputable def boxIsingPartition {M N : ℕ} (β : ℝ)
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ) : ℝ :=
-  ∑ ω : Fin (M + 1) × Fin (N + 1) → Bool, Real.exp (-β * boxIsingHamiltonian J ω)
-
-/-- Zero-field finite-volume Ising spin-product expectation `⟨∏_{p ∈ A} σ_p⟩_{β, J, 0}` on
-`Fin (M + 1) × Fin (N + 1)`. -/
-noncomputable def boxIsingExpect {M N : ℕ} (β : ℝ)
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ)
-    (A : Finset (Fin (M + 1) × Fin (N + 1))) : ℝ :=
-  (∑ ω : Fin (M + 1) × Fin (N + 1) → Bool,
-      Real.exp (-β * boxIsingHamiltonian J ω) * ∏ p ∈ A, boxIsingSpin (ω p)) /
-    boxIsingPartition β J
-
-/-- 8-adjacency in the King's graph on `ℤ × ℤ`. -/
-def eightAdj (p q : ℤ × ℤ) : Prop :=
-  p ≠ q ∧ |p.1 - q.1| ≤ 1 ∧ |p.2 - q.2| ≤ 1
-
-/-- 8-connectedness of a finite subset `A ⊂ ℤ²` via the reflexive-transitive closure
-of 8-adjacency restricted to `A`. -/
-def IsEightConnectedRel (A : Finset (ℤ × ℤ)) : Prop :=
-  ∀ u ∈ A, ∀ v ∈ A, Relation.ReflTransGen (fun p q => p ∈ A ∧ q ∈ A ∧ eightAdj p q) u v
 
 private theorem airyA_eq : airyA = IsingAiryLowerBound.airyA := by
   funext n; induction n with
@@ -185,104 +42,41 @@ private theorem lambda1_eq : lambda1 = IsingAiryLowerBound.lambda1 := by
   simp only [lambda1, IsingAiryLowerBound.lambda1, airyFirstZero_eq,
     M0, IsingAiryLowerBound.M0, kappa, IsingAiryLowerBound.kappa]
 
-private theorem boxFrustratedCoupling_eq {M N : ℕ} (c : IsingAiryLowerBound.Proofs.BoxCocycle M N)
-    (w : ℝ) :
-    boxFrustratedCoupling M N w c.epsH c.epsV =
-      IsingAiryLowerBound.Proofs.boxFrustratedCoupling c w := by
-  ext p q
-  unfold boxFrustratedCoupling IsingAiryLowerBound.Proofs.boxFrustratedCoupling
-    IsingAiryLowerBound.Proofs.boxGridCoupling
-  simp only [Matrix.of_apply]
-  by_cases h1 : p.2 = q.2 ∧ p.1.val + 1 = q.1.val
-  · have hm : p.1.val < M := by have := q.1.isLt; omega
-    have hp1 : (⟨p.1.val, hm⟩ : Fin M).castSucc = p.1 := Fin.ext rfl
-    have hq1 : (⟨p.1.val, hm⟩ : Fin M).succ = q.1 := Fin.ext (by simp [h1.2])
-    have hbg := IsingAiryLowerBound.Proofs.boxGauge_horiz c ⟨p.1.val, hm⟩ p.2
-    rw [hp1, hq1] at hbg
-    rw [if_pos h1, dif_pos hm, if_pos (Or.inl ⟨h1.1, Or.inl h1.2⟩), ← h1.1, hbg]
-  · rw [if_neg h1]
-    by_cases h2 : p.2 = q.2 ∧ q.1.val + 1 = p.1.val
-    · have hm : q.1.val < M := by have := p.1.isLt; omega
-      have hq1 : (⟨q.1.val, hm⟩ : Fin M).castSucc = q.1 := Fin.ext rfl
-      have hp1 : (⟨q.1.val, hm⟩ : Fin M).succ = p.1 := Fin.ext (by simp [h2.2])
-      have hbg := IsingAiryLowerBound.Proofs.boxGauge_horiz c ⟨q.1.val, hm⟩ p.2
-      rw [hq1, hp1] at hbg
-      rw [if_pos h2, dif_pos hm, if_pos (Or.inl ⟨h2.1, Or.inr h2.2⟩), ← h2.1,
-        mul_comm (IsingAiryLowerBound.Proofs.boxGauge c p.1 p.2) _, hbg]
-    · rw [if_neg h2]
-      by_cases h3 : p.1 = q.1 ∧ p.2.val + 1 = q.2.val
-      · have hn : p.2.val < N := by have := q.2.isLt; omega
-        have hp2 : (⟨p.2.val, hn⟩ : Fin N).castSucc = p.2 := Fin.ext rfl
-        have hq2 : (⟨p.2.val, hn⟩ : Fin N).succ = q.2 := Fin.ext (by simp [h3.2])
-        have hbg := IsingAiryLowerBound.Proofs.boxGauge_vert c p.1 ⟨p.2.val, hn⟩
-        rw [hp2, hq2] at hbg
-        rw [if_pos h3, dif_pos hn, if_pos (Or.inr ⟨h3.1, Or.inl h3.2⟩), ← h3.1, hbg]
-      · rw [if_neg h3]
-        by_cases h4 : p.1 = q.1 ∧ q.2.val + 1 = p.2.val
-        · have hn : q.2.val < N := by have := p.2.isLt; omega
-          have hq2 : (⟨q.2.val, hn⟩ : Fin N).castSucc = q.2 := Fin.ext rfl
-          have hp2 : (⟨q.2.val, hn⟩ : Fin N).succ = p.2 := Fin.ext (by simp [h4.2])
-          have hbg := IsingAiryLowerBound.Proofs.boxGauge_vert c p.1 ⟨q.2.val, hn⟩
-          rw [hq2, hp2] at hbg
-          rw [if_pos h4, dif_pos hn, if_pos (Or.inr ⟨h4.1, Or.inr h4.2⟩), ← h4.1,
-            mul_comm (IsingAiryLowerBound.Proofs.boxGauge c p.1 p.2) _, hbg]
-        · rw [if_neg h4]
-          have hno : ¬((p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
-              (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))) := by
-            tauto
-          rw [if_neg hno, zero_mul]
+private theorem stripTransfer0_eq (N : ℕ) (β : ℝ) :
+    stripTransfer0 N β = IsingAiryLowerBound.Proofs.stripTransfer0 N β := by
+  ext η₁ η₂
+  unfold stripTransfer0 IsingAiryLowerBound.Proofs.stripTransfer0
+    IsingAiryLowerBound.Proofs.stripTransferTilde IsingAiryLowerBound.Proofs.stripV2
+    IsingAiryLowerBound.Proofs.pinSpin0
+  simp only [Matrix.of_apply, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    IsingAiryLowerBound.Proofs.stripV1_apply]
+  have h0 : Fin.cons (α := fun _ => Bool) true η₁ ⟨0, Nat.zero_lt_succ N⟩ =
+      Fin.cons (α := fun _ => Bool) true η₂ ⟨0, Nat.zero_lt_succ N⟩ := by
+    simp [Fin.cons_zero]
+  rw [ite_eq_left h0]
+  have hprod : (∏ j : Fin N,
+      if (Fin.cons (α := fun _ => Bool) true η₁) j.succ =
+         (Fin.cons (α := fun _ => Bool) true η₂) j.succ
+      then (Real.cosh (IsingAiryLowerBound.betaStar β) : ℂ)
+      else (Real.sinh (IsingAiryLowerBound.betaStar β) : ℂ)) =
+      (∏ j : Fin N,
+        if η₁ j = η₂ j then (Real.cosh (betaStar β) : ℂ) else (Real.sinh (betaStar β) : ℂ)) := by
+    refine Finset.prod_congr rfl fun j _ => ?_
+    simp [Fin.cons_succ, betaStar, IsingAiryLowerBound.betaStar]
+  rw [hprod]
+  have heq : ∀ η : Fin N → Bool,
+      stripRowEnergy η =
+      (∑ j : Fin N, IsingAiryLowerBound.Proofs.sBitR (Fin.cons (α := fun _ => Bool) true η j.castSucc) *
+        IsingAiryLowerBound.Proofs.sBitR (Fin.cons (α := fun _ => Bool) true η j.succ)) +
+      IsingAiryLowerBound.Proofs.sBitR (Fin.cons (α := fun _ => Bool) true η ⟨N, Nat.lt_succ_self N⟩) *
+        IsingAiryLowerBound.Proofs.sBitR (Fin.cons (α := fun _ => Bool) true η ⟨0, Nat.zero_lt_succ N⟩) := by
+    intro η
+    unfold stripRowEnergy boxIsingSpin IsingAiryLowerBound.Proofs.sBitR
+    rfl
+  rw [← heq η₁, ← heq η₂]
 
-private theorem boxIsingHamiltonian_eq {M N : ℕ}
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ)
-    (ω : Fin (M + 1) × Fin (N + 1) → Bool) :
-    boxIsingHamiltonian J ω = ProbabilityTheory.isingHamiltonian J 0 ω := by
-  unfold boxIsingHamiltonian ProbabilityTheory.isingHamiltonian
-  simp [boxIsingSpin, ProbabilityTheory.isingSpin]
-
-private theorem boxIsingPartition_eq {M N : ℕ} (β : ℝ)
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ) :
-    boxIsingPartition β J = ProbabilityTheory.isingPartition β J 0 := by
-  unfold boxIsingPartition ProbabilityTheory.isingPartition ProbabilityTheory.isingBoltzmannWeight
-  refine Finset.sum_congr (by ext ω; simp) fun ω _ => ?_
-  rw [boxIsingHamiltonian_eq]
-
-private theorem boxIsingExpect_eq {M N : ℕ} (β : ℝ)
-    (J : Matrix (Fin (M + 1) × Fin (N + 1)) (Fin (M + 1) × Fin (N + 1)) ℝ)
-    (A : Finset (Fin (M + 1) × Fin (N + 1))) :
-    boxIsingExpect β J A =
-      ProbabilityTheory.isingExpect β J 0 (ProbabilityTheory.isingSpinProd A) := by
-  rw [ProbabilityTheory.isingExpect_eq_sum]
-  unfold boxIsingExpect ProbabilityTheory.isingBoltzmannWeight ProbabilityTheory.isingSpinProd
-  rw [boxIsingPartition_eq]
-  congr 1
-  refine Finset.sum_congr (by ext ω; simp) fun ω _ => ?_
-  rw [boxIsingHamiltonian_eq]
-  rfl
-
-private theorem isEightConnectedRel_iff (A : Finset (ℤ × ℤ)) :
-    IsEightConnectedRel A ↔ IsingAiryLowerBound.Proofs.IsEightConnected A := by
-  constructor
-  · intro h u hu v hv
-    have hrt := h u hu v hv
-    induction hrt with
-    | refl => exact ⟨0, IsingAiryLowerBound.Proofs.EightWalk.nil hu⟩
-    | tail _ hstep ih =>
-      obtain ⟨n, hw⟩ := ih hstep.1
-      have hadj : IsingAiryLowerBound.Proofs.eightAdj _ _ := hstep.2.2
-      exact ⟨n + 1, hw.append (IsingAiryLowerBound.Proofs.EightWalk.cons hstep.1 hadj
-        (IsingAiryLowerBound.Proofs.EightWalk.nil hstep.2.1))⟩
-  · intro h u hu v hv
-    obtain ⟨n, hw⟩ := h u hu v hv
-    induction hw with
-    | nil _ => exact Relation.ReflTransGen.refl
-    | cons hu' hadj hrest ih =>
-      exact Relation.ReflTransGen.head ⟨hu', hrest.mem_left, hadj⟩
-        (ih hrest.mem_left hrest.mem_right)
-
-/-- **Theorem 1 (Airy ODE, first negative zero, Dirichlet Picone spectral lower bound,
-McCoy–Wu rescaling, Case 1 exponential-tail integral, and Case 2 1D integral IMS identity;
-parts of Paper 261-P Lemma 2.7(i)).**
-Unconditional (zero custom structures, zero custom axioms). -/
+/-- **1D Robin-slice Airy variational lower bound (Case 1 and Case 2, for real `C¹` functions)
+and McCoy–Wu rescaling from the proof of Lemma 2.7(i)** (unconditional). -/
 theorem airy_first_zero_and_mccoy_wu_rescaling :
     (∀ x : ℝ,
       Summable (fun n : ℕ => airyA n * x ^ (3 * n)) ∧
@@ -290,9 +84,10 @@ theorem airy_first_zero_and_mccoy_wu_rescaling :
       HasDerivAt (fun t => deriv airyAi t) (x * airyAi x) x) ∧
     ((3 / 2 : ℝ) ≤ airyFirstZero ∧ airyFirstZero ≤ 39 / 10 ∧ airyFirstZero < 4 ∧
       airyAi (-airyFirstZero) = 0 ∧
-      ∀ z : ℝ, 0 ≤ z → z < airyFirstZero → 0 < airyAi (-z)) ∧
+      (∀ x : ℝ, -airyFirstZero < x → 0 < airyAi x) ∧
+      (∀ x : ℝ, 0 < x → deriv airyAi x < 0)) ∧
     (∀ (L : ℝ) (φ φ' : ℝ → ℝ),
-      0 < L → L ≤ airyFirstZero →
+      0 < L →
       (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
       φ 0 = 0 → φ L = 0 →
       ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
@@ -301,31 +96,28 @@ theorem airy_first_zero_and_mccoy_wu_rescaling :
     (∀ u : ℝ, 0 < u →
       let a_u := (2 * M0 * kappa * u) ^ (-(1 / 3 : ℝ))
       airyFirstZero / (kappa * a_u ^ 2) = lambda1 * u ^ (2 / 3 : ℝ)) ∧
-    (∀ α L b : ℝ, 4 ≤ α → L ≤ α ^ 2 / 2 →
-      let Φ : ℝ → ℝ := fun y => b * Real.exp (-(α * (y - L)))
-      (∫ y in Set.Ioi L, ((deriv Φ y) ^ 2 + (y - airyFirstZero) * (Φ y) ^ 2) =
-        (α / 2 + (L - airyFirstZero) / (2 * α) + 1 / (4 * α ^ 2)) * b ^ 2) ∧
-      (b ≠ 0 →
-        ∫ y in Set.Ioi L, ((deriv Φ y) ^ 2 + (y - airyFirstZero) * (Φ y) ^ 2) < α * b ^ 2)) ∧
-    (∀ (a b : ℝ) (η₁ η₁' η₂ η₂' φ φ' : ℝ → ℝ), a ≤ b →
-      (∀ x ∈ Set.Icc a b, η₁ x ^ 2 + η₂ x ^ 2 = 1) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt η₁ (η₁' x) x) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt η₂ (η₂' x) x) →
-      (∀ x ∈ Set.Icc a b, HasDerivAt φ (φ' x) x) →
-      ContinuousOn η₁' (Set.Icc a b) →
-      ContinuousOn η₂' (Set.Icc a b) →
-      ContinuousOn φ' (Set.Icc a b) →
-      ∫ x in a..b, φ' x ^ 2 =
-        (∫ x in a..b, (η₁' x * φ x + η₁ x * φ' x) ^ 2) +
-        (∫ x in a..b, (η₂' x * φ x + η₂ x * φ' x) ^ 2) -
-        (∫ x in a..b, (η₁' x ^ 2 + η₂' x ^ 2) * φ x ^ 2)) := by
+    (∀ (α L : ℝ) (φ φ' : ℝ → ℝ), 4 ≤ α → 0 < L → L ≤ α ^ 2 / 2 →
+      (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
+      φ 0 = 0 →
+      ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
+      airyFirstZero * ∫ y in (0 : ℝ)..L, φ y ^ 2 ≤
+        (∫ y in (0 : ℝ)..L, (φ' y ^ 2 + y * φ y ^ 2)) + α * φ L ^ 2) ∧
+    (∀ (α L : ℝ) (φ φ' : ℝ → ℝ), 4 ≤ α → 0 < L →
+      (∀ x ∈ Set.Icc (0 : ℝ) L, HasDerivAt φ (φ' x) x) →
+      φ 0 = 0 →
+      ContinuousOn φ' (Set.Icc (0 : ℝ) L) →
+      (airyFirstZero - (3 * Real.pi) ^ 2 * α ^ (-(4 : ℝ))) * ∫ y in (0 : ℝ)..L, φ y ^ 2 ≤
+        (∫ y in (0 : ℝ)..L, (φ' y ^ 2 + y * φ y ^ 2)) + α * φ L ^ 2) := by
   rw [airyA_eq, airyB_eq, airyAi_eq, airyFirstZero_eq, lambda1_eq]
-  exact IsingAiryLowerBound.Paper.lemma_2_7
+  have h := IsingAiryLowerBound.Paper.lemma_2_7
+  refine ⟨h.1, ⟨h.2.1.1, h.2.1.2.1, h.2.1.2.2.1, h.2.1.2.2.2.1, h.2.1.2.2.2.2.1,
+    fun x hx => ?_⟩, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
+  rw [(IsingAiryLowerBound.Proofs.hasDerivAt_airyAi x).deriv]
+  exact h.2.1.2.2.2.2.2 x hx
 
-/-- **Theorem 2 (Free-fermion Robin eigenmodes and quantization, reflection decomposition,
-two-wall sum, dyadic scalar sums, and polar-factor Bogoliubov contraction;
-parts of Paper 261-P Lemmas 2.2(ii), 2.5(ii)–(iii), 2.6(iii), and 4.1(ii)).**
-Unconditional (zero custom structures, zero custom axioms). -/
+/-- **Finite-`N` free-fermion `(+,+)` strip transfer-matrix diagonalization, exact `π / (3 W R)`
+Robin eigenbasis, commutator `[L_N, sgn_x]`, and unconditional dyadic momentum-shell bound
+`(str:Sshell)`** (finite-`N` Lemma 2.2(i)–(ii) and parts of Lemma 2.5(ii)–(iii); unconditional). -/
 theorem free_fermion_reflection_and_robin_spectrum :
     (∀ β : ℝ, betaC < β →
       let C := Real.cosh (2 * β)
@@ -338,120 +130,82 @@ theorem free_fermion_reflection_and_robin_spectrum :
     (∀ (N : ℕ) (r0 rN : ℝ) (v : Fin (N + 1) → ℝ), 0 < r0 → 0 ≤ rN → v ≠ 0 →
       0 < ∑ i : Fin (N + 1), ∑ j : Fin (N + 1),
         v i * robinLaplacian N r0 rN i j * v j) ∧
-    (∀ (N : ℕ) (ρ0 ρN W R : ℝ),
-      3 ≤ N → 0 < ρN → ρN < ρ0 → ρ0 < 1 →
-      1 / (1 - ρ0) + 1 / (1 - ρN) ≤ (N : ℝ) →
-      4 ≤ W * R → |(N : ℝ) - 2 * W * R| ≤ 1 →
+    (∀ (N : ℕ) (W R : ℝ), 1 ≤ W → 6 ≤ R → |(N : ℝ) - 2 * W * R| ≤ 1 →
+      let β := betaR R
+      let C := Real.cosh (2 * β)
+      let c := Real.cosh (2 * betaStar β)
+      let ρ0 := (C + 1) * (c - 1)
+      let ρN := (C - 1) * (c - 1)
       let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + robinPhase ρ0 k + robinPhase ρN k
-      ∃ k : ℕ → ℝ,
+      ∃ (k : ℕ → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
         (∀ m, 1 ≤ m → m ≤ N + 1 →
           0 < k m ∧ k m < Real.pi ∧ Φ (k m) = (m : ℝ) * Real.pi ∧
           (m : ℝ) * Real.pi / (2 * (N : ℝ)) ≤ k m ∧
           k m ≤ Real.pi - Real.pi / (2 * (N : ℝ))) ∧
-        (∀ m, 1 ≤ m → m ≤ N → Real.pi / (2 * (N : ℝ)) ≤ k (m + 1) - k m) ∧
-        (∀ m, 1 ≤ m → m ≤ N + 1 →
-          ∃ v : Fin (N + 1) → ℝ,
-            (∑ j : Fin (N + 1), v j ^ 2 = 1) ∧
-            (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec v =
-              (2 * Real.sin (k m / 2) ^ 2) • v ∧
-            (∀ j : Fin (N + 1), |v j| ≤ 2 / Real.sqrt (W * R)) ∧
-            (∀ (j : Fin (N + 1)) (hj : 1 ≤ j.val),
-              |v j - v ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
-                2 * k m / Real.sqrt (W * R)))) ∧
-    (∀ γ a k : ℝ, 0 ≤ γ → 0 < a → 0 < k → k < Real.pi →
-      Real.cosh γ = Real.cosh a + 2 * Real.sin (k / 2) ^ 2 → a < γ) ∧
-    (∀ (n : ℕ) (A B C Stilde : Matrix (Fin n) (Fin n) ℝ),
-      Aᵀ = A → Bᵀ = B → A * B + B * A = 0 → C * A = 1 → A * C = 1 →
-      A + B = Stilde → Stilde * Stilde = 1 →
-      let K := -(C * B)
-      Kᵀ = -K ∧
-      C = (1 - K) * Stilde ∧ C = Stilde * (1 + K) ∧
-      Stilde * K = -(K * Stilde) ∧ Stilde * K = -B - B * C * B ∧
-      C * C = 1 + Kᵀ * K) ∧
+        (∀ m, 1 ≤ m → m ≤ N → Real.pi / (3 * W * R) ≤ k (m + 1) - k m) ∧
+        (∀ m : Fin (N + 1),
+          (robinLaplacian N (1 - ρ0) (1 - ρN)).mulVec (w m) =
+            (2 * Real.sin (k (m.val + 1) / 2) ^ 2) • w m) ∧
+        (∀ m m' : Fin (N + 1), dotProduct (w m) (w m') = if m = m' then 1 else 0) ∧
+        (∀ v : Fin (N + 1) → ℝ, v = ∑ m : Fin (N + 1), (dotProduct (w m) v) • w m) ∧
+        (∀ (m j : Fin (N + 1)), |w m j| ≤ 2 / Real.sqrt (W * R)) ∧
+        (∀ (m j : Fin (N + 1)) (_ : 1 ≤ j.val),
+          |w m j - w m ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
+            2 * k (m.val + 1) / Real.sqrt (W * R))) ∧
+    (∀ (N : ℕ) (β : ℝ) (hN : 1 ≤ N), betaC < β →
+      let C := Real.cosh (2 * β)
+      let c := Real.cosh (2 * betaStar β)
+      let ρ0 := (C + 1) * (c - 1)
+      let ρN := (C - 1) * (c - 1)
+      let Φ : ℝ → ℝ := fun k => k * (N : ℝ) + robinPhase ρ0 k + robinPhase ρN k
+      ∃ (k γ : Fin (N + 1) → ℝ) (Λ₀ : ℝ)
+        (ψ : {S : Finset (Fin (N + 1)) // Even S.card} → (Fin N → Bool) → ℂ),
+        (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi ∧ Φ (k m) = ((m.val + 1 : ℕ) : ℝ) * Real.pi) ∧
+        StrictMono k ∧
+        StrictMono γ ∧
+        (∀ m : Fin (N + 1),
+          2 * (β - betaStar β) < γ m ∧
+          Real.cosh (γ m) = Real.cosh (2 * (β - betaStar β)) + 2 * Real.sin (k m / 2) ^ 2) ∧
+        0 < Λ₀ ∧
+        (∀ S : {S : Finset (Fin (N + 1)) // Even S.card},
+          (stripTransfer0 N β).mulVec (ψ S) =
+            ((Λ₀ * Real.exp (-(∑ m ∈ S.val, γ m)) : ℝ) : ℂ) • ψ S) ∧
+        (∀ S₁ S₂ : {S : Finset (Fin (N + 1)) // Even S.card},
+          (∑ η : Fin N → Bool, star (ψ S₁ η) * ψ S₂ η) = if S₁ = S₂ then 1 else 0) ∧
+        (∀ v : (Fin N → Bool) → ℂ,
+          v = ∑ S : {S : Finset (Fin (N + 1)) // Even S.card},
+            (∑ η : Fin N → Bool, star (ψ S η) * v η) • ψ S) ∧
+        (4 * (β - betaStar β) < γ ⟨0, Nat.zero_lt_succ N⟩ + γ ⟨1, Nat.succ_lt_succ hN⟩)) ∧
     (∀ (N x : ℕ) (r0 rN : ℝ), 1 ≤ x → x ≤ N →
       let ex : Fin (N + 1) → ℝ := fun i => if i.val = x then 1 else 0
       let exm : Fin (N + 1) → ℝ := fun i => if i.val = x - 1 then 1 else 0
       robinLaplacian N r0 rN * sgnMat N x - sgnMat N x * robinLaplacian N r0 rN =
         rankOne (ex - exm) exm - rankOne exm (ex - exm)) ∧
-    (∀ N j₁ j₂ : ℕ, j₁ ≤ N → j₂ ≤ N →
-      ∑ x ∈ Finset.Icc 1 N, (sgnVal x j₁ * sgnVal x j₂ - 1) =
-        -2 * |(j₂ : ℝ) - (j₁ : ℝ)|) ∧
-    (∀ j : ℕ,
-      Summable (fun ℓ : ℕ => ((2 : ℝ) ^ ℓ) ^ (1 / 8 : ℝ) *
-        (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ)) ∧
-      ∑' ℓ : ℕ, ((2 : ℝ) ^ ℓ) ^ (1 / 8 : ℝ) *
-        (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ) ≤
-        10 * ((2 : ℝ) ^ j) ^ (1 / 8 : ℝ)) ∧
-    (∀ x : ℝ, 1 ≤ x →
-      Summable (fun j : ℕ => (x ^ (1 / 8 : ℝ) + ((2 : ℝ) ^ j) ^ (1 / 8 : ℝ)) *
-        ((2 : ℝ) ^ j) ^ (-1 / 4 : ℝ)) ∧
-      ∑' j : ℕ, (x ^ (1 / 8 : ℝ) + ((2 : ℝ) ^ j) ^ (1 / 8 : ℝ)) *
-        ((2 : ℝ) ^ j) ^ (-1 / 4 : ℝ) ≤ 20 * x ^ (1 / 8 : ℝ)) ∧
-    (∀ (n : ℕ) (B P Q : Matrix (Fin n) (Fin n) ℝ),
-      B = P * Q →
-      Pᵀ = P →
-      (∀ x : Fin n → ℝ, x ≠ 0 → 0 < realQuad P x) →
-      Qᵀ * Q = 1 →
-      (∀ x : Fin n → ℝ, x ≠ 0 → 0 < realQuad B x) →
-      let U : Matrix (Fin n) (Fin n) ℝ := (1 / Real.sqrt 2) • (Q + 1)
-      let V : Matrix (Fin n) (Fin n) ℝ := (1 / Real.sqrt 2) • (Q - 1)
-      ∃ Uinv : Matrix (Fin n) (Fin n) ℝ,
-        U * Uinv = 1 ∧ Uinv * U = 1 ∧
-        ∀ z : Fin n → ℝ, z ≠ 0 →
-          (∑ i : Fin n, ((V * Uinv).mulVec z i) ^ 2) < (∑ i : Fin n, (z i) ^ 2)) :=
-  ⟨IsingAiryLowerBound.Paper.lemma_2_2.1,
-   IsingAiryLowerBound.Paper.lemma_2_2.2.2.1,
-   IsingAiryLowerBound.Paper.lemma_2_2.2.2.2.1,
-   IsingAiryLowerBound.Paper.lemma_2_2.2.2.2.2,
-   IsingAiryLowerBound.Paper.lemma_2_5.1,
-   IsingAiryLowerBound.Paper.lemma_2_5.2.1,
-   IsingAiryLowerBound.Paper.lemma_2_6.1,
-   IsingAiryLowerBound.Paper.lemma_2_5.2.2.2.1,
-   IsingAiryLowerBound.Paper.lemma_2_6.2.1,
-   IsingAiryLowerBound.Paper.lemma_4_1.1⟩
-
-/-- **Theorem 3 (Finite-volume Ising box gauge invariance for flat `ℤ₂`-cocycles and
-Klarner's 8-connected rooted lattice animal bound; gauge step in the proof of Lemma 5.1(ii)
-and animal count in the proof of Proposition 6.2).**
-Unconditional (zero custom structures, zero custom axioms). -/
-theorem klarner_animals_and_box_gauge :
-    (∀ (M N : ℕ) (epsH : Fin M → Fin (N + 1) → ℝ) (epsV : Fin (M + 1) → Fin N → ℝ),
-      (∀ i j, epsH i j * epsH i j = 1) →
-      (∀ i j, epsV i j * epsV i j = 1) →
-      (∀ (i : Fin M) (j : Fin N),
-        epsH i j.castSucc * epsV i.succ j * epsH i j.succ * epsV i.castSucc j = 1) →
-      ∃ τ : Fin (M + 1) → Fin (N + 1) → ℝ,
-        (∀ i j, τ i j * τ i j = 1) ∧
-        (∀ i (j : Fin N), τ i j.castSucc * τ i j.succ = epsV i j) ∧
-        (∀ (i : Fin M) j, τ i.castSucc j * τ i.succ j = epsH i j) ∧
-        (∀ (i : Fin M) j (su sv : ℝ),
-          epsH i j * su * sv = (τ i.castSucc j * su) * (τ i.succ j * sv) ∧
-          (τ i.castSucc j * su = τ i.succ j * sv ↔ su = epsH i j * sv)) ∧
-        (∀ i (j : Fin N) (su sv : ℝ),
-          epsV i j * su * sv = (τ i j.castSucc * su) * (τ i j.succ * sv) ∧
-          (τ i j.castSucc * su = τ i j.succ * sv ↔ su = epsV i j * sv)) ∧
-        (∀ (β w : ℝ),
-          boxIsingPartition β (boxFrustratedCoupling M N w epsH epsV) =
-            boxIsingPartition β (boxGridCoupling M N w) ∧
-          ∀ A : Finset (Fin (M + 1) × Fin (N + 1)),
-            boxIsingExpect β (boxFrustratedCoupling M N w epsH epsV) A =
-              (∏ p ∈ A, τ p.1 p.2) * boxIsingExpect β (boxGridCoupling M N w) A)) ∧
-    (∀ M : ℕ, 1 ≤ M →
-      ∃ S : Finset (Finset (ℤ × ℤ)),
-        S.card ≤ 64 ^ M ∧
-        ∀ A : Finset (ℤ × ℤ), A ∈ S ↔ A.card = M ∧ (0, 0) ∈ A ∧ IsEightConnectedRel A) := by
-  refine ⟨fun M N epsH epsV hH hV hP => ?_, fun M hM => ?_⟩
-  · let c : IsingAiryLowerBound.Proofs.BoxCocycle M N :=
-      { epsH := epsH, epsV := epsV, epsH_sq := hH, epsV_sq := hV, plaquette := hP }
-    have hL5 := IsingAiryLowerBound.Paper.lemma_5_1 M N c
-    refine ⟨IsingAiryLowerBound.Proofs.boxGauge c, hL5.1, hL5.2.1, hL5.2.2.1,
-      hL5.2.2.2.1, hL5.2.2.2.2.1, fun β w => ?_⟩
-    rw [boxFrustratedCoupling_eq c w, boxIsingPartition_eq, boxIsingPartition_eq]
-    refine ⟨(hL5.2.2.2.2.2 β w).1, fun A => ?_⟩
-    rw [boxIsingExpect_eq, boxIsingExpect_eq]
-    exact (hL5.2.2.2.2.2 β w).2 A
-  · refine ⟨IsingAiryLowerBound.Proofs.rootedEightAnimals M,
-      IsingAiryLowerBound.Proofs.card_rootedEightAnimals_le M, fun A => ?_⟩
-    rw [IsingAiryLowerBound.Proofs.mem_rootedEightAnimals_iff hM, isEightConnectedRel_iff]
+    (∀ (N x : ℕ) (_ : 1 ≤ x) (_ : x ≤ N) (W R r0 rN : ℝ),
+      1 ≤ W → 0 < R →
+      ∀ (k : Fin (N + 1) → ℝ) (w : Fin (N + 1) → Fin (N + 1) → ℝ),
+        (∀ m : Fin (N + 1), 0 < k m ∧ k m < Real.pi) →
+        (∀ m : Fin (N + 1), (hm : m.val + 1 < N + 1) →
+          Real.pi / (3 * W * R) ≤ k ⟨m.val + 1, hm⟩ - k m) →
+        (∀ m : Fin (N + 1),
+          (robinLaplacian N r0 rN).mulVec (w m) = (2 * Real.sin (k m / 2) ^ 2) • w m) →
+        (∀ m n : Fin (N + 1), dotProduct (w m) (w n) = if m = n then 1 else 0) →
+        (∀ m j : Fin (N + 1), |w m j| ≤ 2 / Real.sqrt (W * R)) →
+        (∀ (m j : Fin (N + 1)) (_ : 1 ≤ j.val),
+          |w m j - w m ⟨j.val - 1, lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩| ≤
+            2 * k m / Real.sqrt (W * R)) →
+        ∀ (j ℓ : ℕ) (v : Fin (N + 1) → ℝ),
+          l2Norm ((shellProj (momShell R k ℓ) *
+            reflStilde N w x * shellProj (momShell R k j)).mulVec v) ≤
+            270 * (min ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ) / max ((2 : ℝ) ^ j) ((2 : ℝ) ^ ℓ)) ^ (1 / 2 : ℝ) *
+              l2Norm v) := by
+  refine ⟨IsingAiryLowerBound.Paper.lemma_2_2.1,
+    IsingAiryLowerBound.Paper.lemma_2_2.2.2.1,
+    IsingAiryLowerBound.Paper.lemma_2_2.2.2.2.1,
+    fun N β hN hβ => ?_,
+    IsingAiryLowerBound.Paper.lemma_2_5.2.1,
+    IsingAiryLowerBound.Paper.lemma_2_5.2.2.2.2.2.2.2.1⟩
+  rw [stripTransfer0_eq]
+  exact IsingAiryLowerBound.Paper.lemma_2_2.2.2.2.2 N β hN hβ
 
 end IsingAiryLowerBound.Registry

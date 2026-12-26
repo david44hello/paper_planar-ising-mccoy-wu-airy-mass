@@ -15,7 +15,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # Smooth IMS Localization Identity and Resolvent/Headroom Inequalities (Lemma 2.4 & Theorem 2.1)
 
-Proves the self-contained operator-algebraic and analytic steps of Paper 261-P Lemma 2.4
+Proves the self-contained operator-algebraic and analytic steps of the paper's Lemma 2.4
 and Theorem 2.1:
 1. Exact operator IMS identity: if `X^2 + Y^2 = 1`, then
    `T = X * T * X + Y * T * Y + (1/2) * ([X, [X, T]] + [Y, [Y, T]])` identically in any ring

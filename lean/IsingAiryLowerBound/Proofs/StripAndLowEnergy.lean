@@ -16,7 +16,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Section 2 Assembly: Vacuum Shift, IMS Headroom, Combes–Thomas Contour, and Theorem 2.1
 
-Proves the analytic/algebraic core of Paper 261-P Section 2:
+Proves the analytic/algebraic core of the paper's Section 2:
 - Lemma 2.3(i)–(iv): finite-box magnetization bound from RSW + two-point decay,
   vacuum energy double-integration `0 ≤ -E₀(v 1_I) ≤ C₁ v + (1/2) χ₀ (|I|/R) v²`.
 - Lemma 2.4: unimodal headroom inequality

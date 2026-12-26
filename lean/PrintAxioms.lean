@@ -5,9 +5,9 @@ import IsingAiryLowerBound
 import RegistrySolution
 
 /-!
-# Axiom Verification for Paper 261-P (v1.00)
+# Axiom Verification for version 1 of the paper
 
-Checks that every one of the 18 library declarations, the consistency witness, and all three
+Checks that every one of the 18 library declarations, the consistency witness, and both
 standalone compared theorems in `RegistrySolution` use ONLY Lean's three standard axioms:
 `propext`, `Classical.choice`, `Quot.sound`.
 -/
@@ -33,4 +33,3 @@ standalone compared theorems in `RegistrySolution` use ONLY Lean's three standar
 #print axioms IsingAiryLowerBound.Paper.proposition_6_2
 #print axioms IsingAiryLowerBound.Registry.airy_first_zero_and_mccoy_wu_rescaling
 #print axioms IsingAiryLowerBound.Registry.free_fermion_reflection_and_robin_spectrum
-#print axioms IsingAiryLowerBound.Registry.klarner_animals_and_box_gauge
