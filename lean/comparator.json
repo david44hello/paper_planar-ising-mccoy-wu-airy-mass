@@ -1,0 +1,15 @@
+{
+  "challenge_module": "RegistryChallenge",
+  "solution_module": "RegistrySolution",
+  "definition_names": [],
+  "theorem_names": [
+    "IsingAiryLowerBound.Registry.airy_first_zero_and_mccoy_wu_rescaling",
+    "IsingAiryLowerBound.Registry.free_fermion_reflection_and_robin_spectrum"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

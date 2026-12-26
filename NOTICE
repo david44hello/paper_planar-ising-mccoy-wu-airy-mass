@@ -1,0 +1,18 @@
+IsingAiryLowerBound
+Copyright (C) Dave Goel 2026–now. Licensed under the Apache License 2.0; see LICENSE.
+
+This repository includes files adapted under the Apache License, Version 2.0 from:
+
+- Google DeepMind Formal Papers / PaperLib (https://github.com/google-deepmind/formal-papers):
+  `lean/IsingAiryLowerBound/External/LatticeCorrelation.lean`,
+  `lean/IsingAiryLowerBound/External/IsingModel.lean`,
+  `lean/IsingAiryLowerBound/External/IsingCorrelation.lean`,
+  `lean/IsingAiryLowerBound/External/GriffithsHurstSherman.lean`, and
+  `lean/IsingAiryLowerBound/External/RandomCurrent.lean`
+  (finite-volume lattice FKG, Ising model, Griffiths/Lebowitz, GHS, and random-current
+  switching lemma; module import paths remapped for `IsingAiryLowerBound`).
+
+This repository also includes a file adapted under the MIT License:
+
+- `lean/IsingAiryLowerBound/External/FoundationA/Perron.lean` (symmetric Perron–Frobenius
+  theorem; full MIT license notice preserved in the file header).
